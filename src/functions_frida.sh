@@ -78,9 +78,8 @@ run_frida_script_device()
   FRIDA_DEVICE_ID="$(get_frida_device_id "${INSTANCE_ID}")"
   log_info "Spawning app ${APP_PACKAGE_NAME} with Frida script $(basename "${FRIDA_SCRIPT_PATH}")."
   if [ "${CI:-false}" = 'true' ]; then
-    command -v timeout > /dev/null || {
+    command -v timeout > /dev/null ||
       throw_error 'Cannot find timeout dependency.'
-    }
     local FRIDA_TIMEOUT_SECONDS='30'
     log_info "Frida script will timeout after ${FRIDA_TIMEOUT_SECONDS} seconds."
     timeout "${FRIDA_TIMEOUT_SECONDS}" \

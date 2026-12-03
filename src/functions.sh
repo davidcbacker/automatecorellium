@@ -116,9 +116,8 @@ get_available_cores()
   }
 
   echo "${GET_PROJECTS_RESPONSE_JSON}" |
-    jq -e --arg id "${PROJECT_ID}" 'any(.[]; .id == $id)' > /dev/null || {
+    jq -e --arg id "${PROJECT_ID}" 'any(.[]; .id == $id)' > /dev/null ||
     throw_error "Project ${PROJECT_ID} does not exist."
-  }
 
   AVAILABLE_PROJECT_CORES="$(echo "${GET_PROJECTS_RESPONSE_JSON}" |
     jq --arg project_id "${PROJECT_ID}" \
@@ -223,9 +222,8 @@ delete_instance()
     return
   }
   log_info "Deleting instance ${INSTANCE_ID}."
-  corellium instance delete "${INSTANCE_ID}" > /dev/null || {
+  corellium instance delete "${INSTANCE_ID}" > /dev/null ||
     throw_error "Failed to delete instance ${INSTANCE_ID}."
-  }
 }
 
 start_instance()
@@ -317,9 +315,8 @@ get_instance_json()
   local GET_INSTANCE_RESPONSE_JSON
   GET_INSTANCE_RESPONSE_JSON="$(corellium instance get --instance "${INSTANCE_ID}")" || {
     log_error "Failed to get details for instance ${INSTANCE_ID}. Retrying."
-    GET_INSTANCE_RESPONSE_JSON="$(corellium instance get --instance "${INSTANCE_ID}")" || {
+    GET_INSTANCE_RESPONSE_JSON="$(corellium instance get --instance "${INSTANCE_ID}")" ||
       throw_error "Failed again to get details for instance ${INSTANCE_ID}."
-    }
   }
   echo "${GET_INSTANCE_RESPONSE_JSON}" | jq '.' > /dev/null 2>&1 || {
     echo "${GET_INSTANCE_RESPONSE_JSON}"
@@ -333,9 +330,8 @@ get_instance_status()
   local INSTANCE_ID="${1:?}"
   local GET_INSTANCE_JSON INSTANCE_STATE
   GET_INSTANCE_JSON="$(get_instance_json "${INSTANCE_ID}")"
-  INSTANCE_STATE="$(echo "${GET_INSTANCE_JSON}" | jq -r '.state')" || {
+  INSTANCE_STATE="$(echo "${GET_INSTANCE_JSON}" | jq -r '.state')" ||
     throw_error "Failed to parse get details JSON response for instance ${INSTANCE_ID}."
-  }
   echo "${INSTANCE_STATE}"
 }
 
@@ -344,9 +340,8 @@ get_instance_services_ip()
   local INSTANCE_ID="${1:?}"
   local GET_INSTANCE_JSON INSTANCE_SERVICES_IP
   GET_INSTANCE_JSON="$(get_instance_json "${INSTANCE_ID}")"
-  INSTANCE_SERVICES_IP="$(echo "${GET_INSTANCE_JSON}" | jq -r '.serviceIp')" || {
+  INSTANCE_SERVICES_IP="$(echo "${GET_INSTANCE_JSON}" | jq -r '.serviceIp')" ||
     throw_error "Failed to parse get details JSON response for instance ${INSTANCE_ID}."
-  }
   if [ -z "${INSTANCE_SERVICES_IP}" ] || [ "${INSTANCE_SERVICES_IP}" = 'null' ]; then
     throw_error "Blank services IP for instance ${INSTANCE_ID}."
   fi
@@ -358,9 +353,8 @@ get_instance_udid()
   local INSTANCE_ID="${1:?}"
   local GET_INSTANCE_JSON INSTANCE_UDID
   GET_INSTANCE_JSON="$(get_instance_json "${INSTANCE_ID}")"
-  INSTANCE_UDID="$(echo "${GET_INSTANCE_JSON}" | jq -r '.bootOptions.udid')" || {
+  INSTANCE_UDID="$(echo "${GET_INSTANCE_JSON}" | jq -r '.bootOptions.udid')" ||
     throw_error "Failed to parse get details JSON response for instance ${INSTANCE_ID}."
-  }
   echo "${INSTANCE_UDID}"
 }
 
@@ -369,9 +363,8 @@ get_instance_flavor()
   local INSTANCE_ID="${1:?}"
   local GET_INSTANCE_RESPONSE_JSON INSTANCE_FLAVOR
   GET_INSTANCE_JSON="$(get_instance_json "${INSTANCE_ID}")"
-  INSTANCE_FLAVOR="$(echo "${GET_INSTANCE_JSON}" | jq -r '.flavor')" || {
+  INSTANCE_FLAVOR="$(echo "${GET_INSTANCE_JSON}" | jq -r '.flavor')" ||
     throw_error "Failed to find flavor from GET JSON response for instance ${INSTANCE_ID}."
-  }
   echo "${INSTANCE_FLAVOR}"
 }
 
@@ -380,9 +373,8 @@ is_instance_panicked()
   local INSTANCE_ID="${1:?}"
   local GET_INSTANCE_JSON
   GET_INSTANCE_JSON="$(get_instance_json "${INSTANCE_ID}")"
-  INSTANCE_PANICKED_STATUS="$(echo "${GET_INSTANCE_JSON}" | jq -r '.panicked')" || {
+  INSTANCE_PANICKED_STATUS="$(echo "${GET_INSTANCE_JSON}" | jq -r '.panicked')" ||
     throw_error "Failed to find panicked status from GET JSON response for instance ${INSTANCE_ID}."
-  }
   if [ "${INSTANCE_PANICKED_STATUS}" = 'true' ]; then
     return 0
   elif [ "${INSTANCE_PANICKED_STATUS}" = 'false' ]; then
@@ -400,9 +392,8 @@ is_agent_ready()
   AGENT_READY_JSON_RESPONSE="$(corellium ready --instance "${INSTANCE_ID}" --project "${PROJECT_ID}" 2> /dev/null)" || {
     return 1 # corellium ready exits with nonzero status if agent isn't ready
   }
-  AGENT_READY_STATUS="$(echo "${AGENT_READY_JSON_RESPONSE}" | jq -r '.ready')" || {
+  AGENT_READY_STATUS="$(echo "${AGENT_READY_JSON_RESPONSE}" | jq -r '.ready')" ||
     throw_error 'Failed to parse agent ready JSON response.'
-  }
   if [ "${AGENT_READY_STATUS}" = 'true' ]; then
     return 0
   else
@@ -448,9 +439,8 @@ kill_app()
     curl --insecure --silent -X POST \
       "${CORELLIUM_API_ENDPOINT}/api/v3/instances/${INSTANCE_ID}/agent/v1/app/apps/${APP_BUNDLE_ID}/kill" \
       -H "Accept: application/json" \
-      -H "Authorization: Bearer ${CORELLIUM_API_TOKEN}" || {
+      -H "Authorization: Bearer ${CORELLIUM_API_TOKEN}" ||
       throw_error "Failed to kill app ${APP_BUNDLE_ID}."
-    }
   fi
 }
 
@@ -474,9 +464,8 @@ install_app_from_url()
   PROJECT_ID="$(get_project_from_instance_id "${INSTANCE_ID}")"
   APP_FILENAME="$(basename "${APP_URL}")"
   log_info "Downloading ${APP_FILENAME}."
-  curl --silent --output "${APP_FILENAME}" "${APP_URL}" || {
+  curl --silent --output "${APP_FILENAME}" "${APP_URL}" ||
     throw_error "Failed to download app ${APP_FILENAME}."
-  }
   log_info "Downloaded ${APP_FILENAME}."
   log_info 'Checking download size.'
   DOWNLOADED_FILE_SIZE_IN_KIB="$(du -k "${APP_FILENAME}" | cut -f1)"
@@ -488,9 +477,8 @@ install_app_from_url()
   corellium apps install \
     --instance "${INSTANCE_ID}" \
     --project "${PROJECT_ID}" \
-    --app "${APP_FILENAME}" > /dev/null || {
+    --app "${APP_FILENAME}" > /dev/null ||
     throw_error "Failed to install app ${APP_FILENAME}."
-  }
   log_info "Installed ${APP_FILENAME}."
 }
 
@@ -510,9 +498,8 @@ launch_app()
     corellium apps open \
       --instance "${INSTANCE_ID}" \
       --project "${PROJECT_ID}" \
-      --bundle "${APP_BUNDLE_ID}" > /dev/null || {
+      --bundle "${APP_BUNDLE_ID}" > /dev/null ||
       throw_error "Failed to launch app ${APP_BUNDLE_ID}."
-    }
   }
   log_info "Launched app ${APP_BUNDLE_ID}."
 }
@@ -548,14 +535,12 @@ delete_unauthorized_devices()
   done <<< "${AUTHORIZED_INSTANCES}"
 
   local CORELLIUM_DEVICES_JSON ALL_EXISTING_DEVICES
-  CORELLIUM_DEVICES_JSON="$(corellium list)" || {
+  CORELLIUM_DEVICES_JSON="$(corellium list)" ||
     throw_error 'Failed to get device list.'
-  }
   # disable lint check since all values are assumed to be UUIDs
   #shellcheck disable=SC2207
-  ALL_EXISTING_DEVICES=($(echo "${CORELLIUM_DEVICES_JSON}" | jq -r '.[].id')) || {
+  ALL_EXISTING_DEVICES=($(echo "${CORELLIUM_DEVICES_JSON}" | jq -r '.[].id')) ||
     throw_error 'Failed to parse device list.'
-  }
 
   [[ ${#ALL_EXISTING_DEVICES[@]} -eq 0 ]] && {
     log_info "No devices exist, so nothing to delete."
@@ -656,9 +641,8 @@ upload_image_from_local_path()
   create_image_response="$(corellium image create \
     --project "${PROJECT_ID}" \
     --instance "${INSTANCE_ID}" \
-    "${IMAGE_NAME}" "${IMAGE_TYPE}" "${IMAGE_ENCODING}" "${LOCAL_FILE_PATH}")" || {
+    "${IMAGE_NAME}" "${IMAGE_TYPE}" "${IMAGE_ENCODING}" "${LOCAL_FILE_PATH}")" ||
     throw_error "Failed to upload image for ${LOCAL_FILE_PATH}."
-  }
 
   echo "${create_image_response}" | jq -r '.[0].id' || {
     log_error 'Failed to parse JSON repsonse for image ID.'
@@ -760,9 +744,8 @@ install_usbfluxd_and_dependencies()
     fi
   }
 
-  command -v git > /dev/null || {
+  command -v git > /dev/null ||
     throw_error 'Unable to find git in PATH.'
-  }
 
   local USBFLUXD_APT_DEPS=(
     avahi-daemon
@@ -998,9 +981,8 @@ add_instance_to_usbfluxd_and_verify()
   INSTANCE_SERVICES_IP="$(get_instance_services_ip "${INSTANCE_ID}")"
   INSTANCE_UDID="$(get_instance_udid "${INSTANCE_ID}")"
   INSTANCE_USBFLUXD_SOCKET="${INSTANCE_SERVICES_IP}:${USBFLUXD_PORT}"
-  command -v usbfluxctl > /dev/null || {
+  command -v usbfluxctl > /dev/null ||
     throw_error 'Cannot find usbfluxctl in local environment PATH.'
-  }
   if is_udid_listed_on_idevice_id "${INSTANCE_UDID}"; then
     log_info "Device ${INSTANCE_UDID} is already listed on idevice_id."
   else
@@ -1022,18 +1004,16 @@ is_udid_listed_on_idevice_id()
 sleep_until_udid_listed_on_idevice_id()
 {
   local INSTANCE_UDID="${1:?}"
-  command -v usbfluxctl > /dev/null || {
+  command -v usbfluxctl > /dev/null ||
     throw_error 'Cannot find usbfluxctl in local environment PATH.'
-  }
   until idevice_id "${INSTANCE_UDID}"; do sleep 0.1; done
 }
 
 sleep_while_udid_listed_on_idevice_id()
 {
   local INSTANCE_UDID="${1:?}"
-  command -v usbfluxctl > /dev/null || {
+  command -v usbfluxctl > /dev/null ||
     throw_error 'Cannot find usbfluxctl in local environment PATH.'
-  }
   while idevice_id "${INSTANCE_UDID}"; do sleep 0.1; done
 }
 
@@ -1045,9 +1025,8 @@ delete_instance_from_usbfluxd()
   INSTANCE_SERVICES_IP="$(get_instance_services_ip "${INSTANCE_ID}")"
   INSTANCE_UDID="$(get_instance_udid "${INSTANCE_ID}")"
   INSTANCE_USBFLUXD_SOCKET="${INSTANCE_SERVICES_IP}:${USBFLUXD_PORT}"
-  command -v usbfluxctl > /dev/null || {
+  command -v usbfluxctl > /dev/null ||
     throw_error 'Cannot find usbfluxctl in local environment PATH.'
-  }
   log_info "Removing device at ${INSTANCE_USBFLUXD_SOCKET} from usbfluxd via usbfluxctl."
   usbfluxctl del "${INSTANCE_USBFLUXD_SOCKET}"
   log_info "Removed device at ${INSTANCE_USBFLUXD_SOCKET} from usbfluxd via usbfluxctl."
@@ -1061,9 +1040,8 @@ verify_usbflux_connection()
   local INSTANCE_ID="${1:?}"
   local INSTANCE_UDID
   for binary_name in idevice_id idevicepair; do
-    command -v "${binary_name}" > /dev/null || {
+    command -v "${binary_name}" > /dev/null ||
       throw_error "Cannot find the '${binary_name}' binary. Please install using apt (Ubuntu) or brew (macOS)."
-    }
   done
   INSTANCE_UDID="$(get_instance_udid "${INSTANCE_ID}")"
   log_info 'Checking for usb connection with idevice_id.'
@@ -1073,9 +1051,8 @@ verify_usbflux_connection()
   until idevicepair --udid "${INSTANCE_UDID}" pair; do sleep 1; done
   log_info 'Paired to Corellium device with idevicepair.'
   log_info 'Validing pairing to Corellium device with idevicepair.'
-  idevicepair --udid "${INSTANCE_UDID}" validate || {
+  idevicepair --udid "${INSTANCE_UDID}" validate ||
     throw_error 'Failed to validate that device is paired to host.'
-  }
   log_info 'Validated pairing to Corellium device with idevicepair.'
 }
 
@@ -1092,17 +1069,15 @@ is_app_running_on_instance()
     log_warn 'Failed to check app status. Retrying.'
     APP_STATUS_JSON_RESPONSE="$(corellium instance apps \
       --instance "${INSTANCE_ID}" \
-      --project "${PROJECT_ID}")" || {
+      --project "${PROJECT_ID}")" ||
       throw_error 'Failed to check app status again.'
-    }
   }
 
   APP_RUNNING_STATUS="$(echo "${APP_STATUS_JSON_RESPONSE}" |
     jq -r \
       --arg app_package_name "${APP_PACKAGE_NAME}" \
-      '.[] | select(.bundleID == $app_package_name) | .running')" || {
+      '.[] | select(.bundleID == $app_package_name) | .running')" ||
     throw_error 'Failed to parse app status JSON response.'
-  }
 
   if [ "${APP_RUNNING_STATUS}" = 'true' ]; then
     return 0
@@ -1124,9 +1099,8 @@ ensure_app_is_running_on_instance()
 {
   local INSTANCE_ID="${1:?}"
   local APP_PACKAGE_NAME="${2:?}"
-  is_app_running_on_instance "${INSTANCE_ID}" "${APP_PACKAGE_NAME}" || {
+  is_app_running_on_instance "${INSTANCE_ID}" "${APP_PACKAGE_NAME}" ||
     throw_error "${APP_PACKAGE_NAME} is not running on instance ${INSTANCE_ID}."
-  }
 }
 
 remote_code_execution_with_adb()
@@ -1136,12 +1110,10 @@ remote_code_execution_with_adb()
   local TARGET_ADB_PORT='5001'
   local TARGET_ADB_SOCKET="${TARGET_SERVICES_IP}:${TARGET_ADB_PORT}"
   log_info "Executing ${COMMAND_TO_EXECUTE} on device at ${TARGET_SERVICES_IP}."
-  is_services_ip_conneted_with_adb "${TARGET_SERVICES_IP}" || {
+  is_services_ip_conneted_with_adb "${TARGET_SERVICES_IP}" ||
     throw_error "Cannot find adb connection to ${TARGET_SERVICES_IP}."
-  }
-  adb -s "${TARGET_ADB_SOCKET}" shell su root "${COMMAND_TO_EXECUTE}" || {
+  adb -s "${TARGET_ADB_SOCKET}" shell su root "${COMMAND_TO_EXECUTE}" ||
     throw_error 'Failed to execute remote command with ADB.'
-  }
 }
 
 # shellcheck disable=SC2029
@@ -1151,7 +1123,6 @@ remote_code_execution_with_ssh()
   local COMMAND_TO_EXECUTE="${2:?}"
   log_info "Executing ${COMMAND_TO_EXECUTE} on device at ${TARGET_SERVICES_IP}."
   # TODO need to handle authentication with either password or project SSH key
-  ssh "root@${TARGET_SERVICES_IP}" "${COMMAND_TO_EXECUTE}" || {
+  ssh "root@${TARGET_SERVICES_IP}" "${COMMAND_TO_EXECUTE}" ||
     throw_error 'Failed to execute remote command with SSH.'
-  }
 }

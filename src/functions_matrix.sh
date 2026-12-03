@@ -361,12 +361,10 @@ EOF
   OPEN_APPIUM_SESSION_JSON_RESPONSE="$(curl --silent --retry 5 \
     -X POST "http://127.0.0.1:${DEFAULT_APPIUM_PORT}/session" \
     -H "Content-Type: application/json" \
-    -d "${APPIUM_SESSION_JSON_PAYLOAD}")" || {
+    -d "${APPIUM_SESSION_JSON_PAYLOAD}")" ||
     throw_error 'Failed to open appium session.'
-  }
-  OPENED_SESSION_ID="$(echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" | jq -r '.value.sessionId')" || {
+  OPENED_SESSION_ID="$(echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" | jq -r '.value.sessionId')" ||
     throw_error 'Failed to parse open appium session JSON response.'
-  }
   if [ -z "${OPENED_SESSION_ID}" ] || [ "${OPENED_SESSION_ID}" = 'null' ]; then
     echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" >&2
     throw_error 'Opened a null Appium session.'
@@ -388,12 +386,10 @@ open_appium_session_ios()
   local APPIUM_RUNNER_SOCKET="${INSTANCE_SERVICES_IP}:${DEFAULT_APPIUM_RUNNER_PORT}"
 
   log_info "Confirming appium runner is active on instance at ${INSTANCE_SERVICES_IP}."
-  APPIUM_RUNNER_JSON_RESPONSE="$(curl --silent --retry 5 "http://${APPIUM_RUNNER_SOCKET}/status")" || {
+  APPIUM_RUNNER_JSON_RESPONSE="$(curl --silent --retry 5 "http://${APPIUM_RUNNER_SOCKET}/status")" ||
     throw_error 'Failed to check appium runner status.'
-  }
-  echo "${APPIUM_RUNNER_JSON_RESPONSE}" | jq -e '.value.ready == true' > /dev/null || {
+  echo "${APPIUM_RUNNER_JSON_RESPONSE}" | jq -e '.value.ready == true' > /dev/null ||
     throw_error 'Bad status response from appium runner'
-  }
   log_info "Confirmed appium runner is active at instance ${INSTANCE_SERVICES_IP}."
 
   APPIUM_SESSION_JSON_PAYLOAD=$(
@@ -416,12 +412,10 @@ EOF
   OPEN_APPIUM_SESSION_JSON_RESPONSE="$(curl --silent --retry 5 \
     -X POST "http://127.0.0.1:${DEFAULT_APPIUM_PORT}/session" \
     -H "Content-Type: application/json" \
-    -d "${APPIUM_SESSION_JSON_PAYLOAD}")" || {
+    -d "${APPIUM_SESSION_JSON_PAYLOAD}")" ||
     throw_error 'Failed to open appium session.'
-  }
-  OPENED_SESSION_ID="$(echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" | jq -r '.value.sessionId')" || {
+  OPENED_SESSION_ID="$(echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" | jq -r '.value.sessionId')" ||
     throw_error 'Failed to parse open appium session JSON response.'
-  }
   if [ -z "${OPENED_SESSION_ID}" ] || [ "${OPENED_SESSION_ID}" = 'null' ]; then
     echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" >&2
     throw_error 'Opened a null Appium session.'
@@ -436,9 +430,8 @@ close_appium_session()
   local APPIUM_API_SESSION_URL="http://127.0.0.1:${DEFAULT_APPIUM_PORT}/session/${SESSION_ID}"
 
   curl --silent -X DELETE "${APPIUM_API_SESSION_URL}" \
-    -H "Content-Type: application/json" > /dev/null || {
+    -H "Content-Type: application/json" > /dev/null ||
     throw_error 'Failed to close session.'
-  }
 
   # Verify that the session ID is now invalid
   local GET_APPIUM_SESSION_JSON_RESPONSE
@@ -508,12 +501,10 @@ analyze_corellium_cafe_matrix_report()
   local MATRIX_JSON_REPORT_PATH="${1:?}"
   local MATRIX_CHECK_TO_ANALYZE='masvs-storage-1-android-12'
   local MATRIX_CHECK_EXPECTED_OUTCOME='fail'
-  [ -f "${MATRIX_JSON_REPORT_PATH}" ] || {
+  [ -f "${MATRIX_JSON_REPORT_PATH}" ] ||
     throw_error "${MATRIX_JSON_REPORT_PATH} is not a file."
-  }
-  jq '.' "${MATRIX_JSON_REPORT_PATH}" > /dev/null 2>&1 || {
+  jq '.' "${MATRIX_JSON_REPORT_PATH}" > /dev/null 2>&1 ||
     throw_error "Failed to parse ${MATRIX_JSON_REPORT_PATH}."
-  }
   log_info "Listing failed assessment checks for ${MATRIX_JSON_REPORT_PATH}."
   print_failed_matrix_tests "${MATRIX_JSON_REPORT_PATH}"
   print_high_severity_failed_check_count "${MATRIX_JSON_REPORT_PATH}"
@@ -589,9 +580,8 @@ ensure_matrix_check_outcomes_from_local_json_path()
     --arg expected_outcome "${MATRIX_CHECK_EXPECTED_OUTCOME}" \
     '.results[] | select(.id == $id) | .outcome == $expected_outcome' \
     "${MATRIX_JSON_REPORT_PATH}" \
-    > /dev/null || {
+    > /dev/null ||
     throw_error "MATRIX check ${MATRIX_CHECK_TO_ANALYZE} is not ${MATRIX_CHECK_EXPECTED_OUTCOME}."
-  }
 }
 
 compress_matrix_runtime_artifacts()

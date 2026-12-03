@@ -5,11 +5,9 @@
 check_env_vars()
 {
   if [ -z "${CORELLIUM_API_ENDPOINT}" ]; then
-    log_error 'CORELLIUM_API_ENDPOINT unset or empty.'
-    exit 1
+    throw_error 'CORELLIUM_API_ENDPOINT unset or empty.'
   elif [ -z "${CORELLIUM_API_TOKEN}" ]; then
-    log_error 'CORELLIUM_API_TOKEN unset or empty.'
-    exit 1
+    throw_error 'CORELLIUM_API_TOKEN unset or empty.'
   fi
 }
 
@@ -28,8 +26,7 @@ log_info()
         "${MAKE_CONSOLE_NORMAL}"
     done
   else
-    log_error 'No argument supplied to log_info.'
-    exit 1
+    throw_error 'No argument supplied to log_info.'
   fi
 }
 
@@ -57,6 +54,13 @@ log_error()
   fi
 }
 
+throw_error()
+{
+  local ERROR_MESSAGE="${1:?}"
+  log_error "${ERROR_MESSAGE}"
+  exit 1
+}
+
 log_warn()
 {
   MAKE_CONSOLE_CYAN="$(tput bold && tput setaf 6)"
@@ -73,8 +77,7 @@ log_warn()
         >&2
     done
   else
-    log_error 'No argument supplied to log_warn'
-    exit 1
+    throw_error 'No argument supplied to log_warn'
   fi
 }
 
@@ -114,8 +117,7 @@ get_available_cores()
 
   echo "${GET_PROJECTS_RESPONSE_JSON}" |
     jq -e --arg id "${PROJECT_ID}" 'any(.[]; .id == $id)' > /dev/null || {
-    log_error "Project ${PROJECT_ID} does not exist."
-    exit 1
+    throw_error "Project ${PROJECT_ID} does not exist."
   }
 
   AVAILABLE_PROJECT_CORES="$(echo "${GET_PROJECTS_RESPONSE_JSON}" |
@@ -130,8 +132,7 @@ wait_until_available_cores()
   local REQUIRED_CORES="${2:-6}"
   local WAIT_CORES_SLEEP_TIME_SECONDS='15'
   [ -z "${PROJECT_ID}" ] && {
-    log_error 'Project ID must be set.'
-    exit 1
+    throw_error 'Project ID must be set.'
   }
   log_info "Waiting until ${REQUIRED_CORES} CPU cores are available."
   local AVAILABLE_CORES
@@ -199,8 +200,7 @@ EOF
 
   CREATED_INSTANCE_ID="$(echo "${CREATE_INSTANCE_RESPONSE_JSON}" | jq -r .id)" || {
     log_error 'Response does not contain a new instance ID.'
-    log_error "$(echo "${CREATE_INSTANCE_RESPONSE_JSON}" | jq -r .error)"
-    exit 1
+    throw_error "$(echo "${CREATE_INSTANCE_RESPONSE_JSON}" | jq -r .error)"
   }
 
   [ "${CREATED_INSTANCE_ID}" = 'null' ] && {
@@ -224,8 +224,7 @@ delete_instance()
   }
   log_info "Deleting instance ${INSTANCE_ID}."
   corellium instance delete "${INSTANCE_ID}" > /dev/null || {
-    log_error "Failed to delete instance ${INSTANCE_ID}."
-    exit 1
+    throw_error "Failed to delete instance ${INSTANCE_ID}."
   }
 }
 
@@ -245,8 +244,7 @@ start_instance()
       log_info "Instance ${INSTANCE_ID} is ${INSTANCE_STATUS_ON}."
       ;;
     '')
-      log_error "Failed to get status for instance ${INSTANCE_ID}."
-      exit 1
+      throw_error "Failed to get status for instance ${INSTANCE_ID}."
       ;;
     *)
       log_info "Starting instance ${INSTANCE_ID}."
@@ -276,8 +274,7 @@ stop_instance()
       log_info "Instance ${INSTANCE_ID} is ${INSTANCE_STATUS_OFF}."
       ;;
     '')
-      log_error "Failed to get status for instance ${INSTANCE_ID}."
-      exit 1
+      throw_error "Failed to get status for instance ${INSTANCE_ID}."
       ;;
     *)
       log_info "Stopping instance ${INSTANCE_ID}."
@@ -297,8 +294,7 @@ soft_stop_instance()
       log_info "Instance ${INSTANCE_ID} is already ${INSTANCE_STATUS_OFF}."
       ;;
     '')
-      log_error "Failed to get status for instance ${INSTANCE_ID}."
-      exit 1
+      throw_error "Failed to get status for instance ${INSTANCE_ID}."
       ;;
     *)
       log_info "Stopping instance ${INSTANCE_ID}."
@@ -322,14 +318,12 @@ get_instance_json()
   GET_INSTANCE_RESPONSE_JSON="$(corellium instance get --instance "${INSTANCE_ID}")" || {
     log_error "Failed to get details for instance ${INSTANCE_ID}. Retrying."
     GET_INSTANCE_RESPONSE_JSON="$(corellium instance get --instance "${INSTANCE_ID}")" || {
-      log_error "Failed again to get details for instance ${INSTANCE_ID}."
-      exit 1
+      throw_error "Failed again to get details for instance ${INSTANCE_ID}."
     }
   }
   echo "${GET_INSTANCE_RESPONSE_JSON}" | jq '.' > /dev/null 2>&1 || {
     echo "${GET_INSTANCE_RESPONSE_JSON}"
-    log_error 'Failed to parse JSON response.'
-    exit 1
+    throw_error 'Failed to parse JSON response.'
   }
   echo "${GET_INSTANCE_RESPONSE_JSON}"
 }
@@ -340,8 +334,7 @@ get_instance_status()
   local GET_INSTANCE_JSON INSTANCE_STATE
   GET_INSTANCE_JSON="$(get_instance_json "${INSTANCE_ID}")"
   INSTANCE_STATE="$(echo "${GET_INSTANCE_JSON}" | jq -r '.state')" || {
-    log_error "Failed to parse get details JSON response for instance ${INSTANCE_ID}."
-    exit 1
+    throw_error "Failed to parse get details JSON response for instance ${INSTANCE_ID}."
   }
   echo "${INSTANCE_STATE}"
 }
@@ -352,12 +345,10 @@ get_instance_services_ip()
   local GET_INSTANCE_JSON INSTANCE_SERVICES_IP
   GET_INSTANCE_JSON="$(get_instance_json "${INSTANCE_ID}")"
   INSTANCE_SERVICES_IP="$(echo "${GET_INSTANCE_JSON}" | jq -r '.serviceIp')" || {
-    log_error "Failed to parse get details JSON response for instance ${INSTANCE_ID}."
-    exit 1
+    throw_error "Failed to parse get details JSON response for instance ${INSTANCE_ID}."
   }
   if [ -z "${INSTANCE_SERVICES_IP}" ] || [ "${INSTANCE_SERVICES_IP}" = 'null' ]; then
-    log_error "Blank services IP for instance ${INSTANCE_ID}."
-    exit 1
+    throw_error "Blank services IP for instance ${INSTANCE_ID}."
   fi
   echo "${INSTANCE_SERVICES_IP}"
 }
@@ -368,8 +359,7 @@ get_instance_udid()
   local GET_INSTANCE_JSON INSTANCE_UDID
   GET_INSTANCE_JSON="$(get_instance_json "${INSTANCE_ID}")"
   INSTANCE_UDID="$(echo "${GET_INSTANCE_JSON}" | jq -r '.bootOptions.udid')" || {
-    log_error "Failed to parse get details JSON response for instance ${INSTANCE_ID}."
-    exit 1
+    throw_error "Failed to parse get details JSON response for instance ${INSTANCE_ID}."
   }
   echo "${INSTANCE_UDID}"
 }
@@ -380,8 +370,7 @@ get_instance_flavor()
   local GET_INSTANCE_RESPONSE_JSON INSTANCE_FLAVOR
   GET_INSTANCE_JSON="$(get_instance_json "${INSTANCE_ID}")"
   INSTANCE_FLAVOR="$(echo "${GET_INSTANCE_JSON}" | jq -r '.flavor')" || {
-    log_error "Failed to find flavor from GET JSON response for instance ${INSTANCE_ID}."
-    exit 1
+    throw_error "Failed to find flavor from GET JSON response for instance ${INSTANCE_ID}."
   }
   echo "${INSTANCE_FLAVOR}"
 }
@@ -392,16 +381,14 @@ is_instance_panicked()
   local GET_INSTANCE_JSON
   GET_INSTANCE_JSON="$(get_instance_json "${INSTANCE_ID}")"
   INSTANCE_PANICKED_STATUS="$(echo "${GET_INSTANCE_JSON}" | jq -r '.panicked')" || {
-    log_error "Failed to find panicked status from GET JSON response for instance ${INSTANCE_ID}."
-    exit 1
+    throw_error "Failed to find panicked status from GET JSON response for instance ${INSTANCE_ID}."
   }
   if [ "${INSTANCE_PANICKED_STATUS}" = 'true' ]; then
     return 0
   elif [ "${INSTANCE_PANICKED_STATUS}" = 'false' ]; then
     return 1
   else
-    log_error "Unexpected instance panicked status '${INSTANCE_PANICKED_STATUS}' was found."
-    exit 1
+    throw_error "Unexpected instance panicked status '${INSTANCE_PANICKED_STATUS}' was found."
   fi
 }
 
@@ -414,8 +401,7 @@ is_agent_ready()
     return 1 # corellium ready exits with nonzero status if agent isn't ready
   }
   AGENT_READY_STATUS="$(echo "${AGENT_READY_JSON_RESPONSE}" | jq -r '.ready')" || {
-    log_error 'Failed to parse agent ready JSON response.'
-    exit 1
+    throw_error 'Failed to parse agent ready JSON response.'
   }
   if [ "${AGENT_READY_STATUS}" = 'true' ]; then
     return 0
@@ -445,8 +431,7 @@ wait_until_agent_ready()
         ;;
     esac
     is_instance_panicked "${INSTANCE_ID}" && {
-      log_error "Instance ${INSTANCE_ID} is in a panicked state."
-      exit 1
+      throw_error "Instance ${INSTANCE_ID} is in a panicked state."
     }
     sleep "${AGENT_READY_SLEEP_TIME}"
   done
@@ -464,8 +449,7 @@ kill_app()
       "${CORELLIUM_API_ENDPOINT}/api/v3/instances/${INSTANCE_ID}/agent/v1/app/apps/${APP_BUNDLE_ID}/kill" \
       -H "Accept: application/json" \
       -H "Authorization: Bearer ${CORELLIUM_API_TOKEN}" || {
-      log_error "Failed to kill app ${APP_BUNDLE_ID}."
-      exit 1
+      throw_error "Failed to kill app ${APP_BUNDLE_ID}."
     }
   fi
 }
@@ -491,15 +475,13 @@ install_app_from_url()
   APP_FILENAME="$(basename "${APP_URL}")"
   log_info "Downloading ${APP_FILENAME}."
   curl --silent --output "${APP_FILENAME}" "${APP_URL}" || {
-    log_error "Failed to download app ${APP_FILENAME}."
-    exit 1
+    throw_error "Failed to download app ${APP_FILENAME}."
   }
   log_info "Downloaded ${APP_FILENAME}."
   log_info 'Checking download size.'
   DOWNLOADED_FILE_SIZE_IN_KIB="$(du -k "${APP_FILENAME}" | cut -f1)"
   [ "${DOWNLOADED_FILE_SIZE_IN_KIB}" -lt "${MINIMUM_FILE_SIZE_IN_KIB}" ] && {
-    log_error "Downloaded ${DOWNLOADED_FILE_SIZE_IN_KIB} KiB, below the minimum of ${MINIMUM_FILE_SIZE_IN_KIB} KiB."
-    exit 1
+    throw_error "Downloaded ${DOWNLOADED_FILE_SIZE_IN_KIB} KiB, below the minimum of ${MINIMUM_FILE_SIZE_IN_KIB} KiB."
   }
   log_info "Size on disk is ${DOWNLOADED_FILE_SIZE_IN_KIB} KiB."
   log_info "Installing ${APP_FILENAME}."
@@ -507,8 +489,7 @@ install_app_from_url()
     --instance "${INSTANCE_ID}" \
     --project "${PROJECT_ID}" \
     --app "${APP_FILENAME}" > /dev/null || {
-    log_error "Failed to install app ${APP_FILENAME}."
-    exit 1
+    throw_error "Failed to install app ${APP_FILENAME}."
   }
   log_info "Installed ${APP_FILENAME}."
 }
@@ -530,8 +511,7 @@ launch_app()
       --instance "${INSTANCE_ID}" \
       --project "${PROJECT_ID}" \
       --bundle "${APP_BUNDLE_ID}" > /dev/null || {
-      log_error "Failed to launch app ${APP_BUNDLE_ID}."
-      exit 1
+      throw_error "Failed to launch app ${APP_BUNDLE_ID}."
     }
   }
   log_info "Launched app ${APP_BUNDLE_ID}."
@@ -569,14 +549,12 @@ delete_unauthorized_devices()
 
   local CORELLIUM_DEVICES_JSON ALL_EXISTING_DEVICES
   CORELLIUM_DEVICES_JSON="$(corellium list)" || {
-    log_error 'Failed to get device list.'
-    exit 1
+    throw_error 'Failed to get device list.'
   }
   # disable lint check since all values are assumed to be UUIDs
   #shellcheck disable=SC2207
   ALL_EXISTING_DEVICES=($(echo "${CORELLIUM_DEVICES_JSON}" | jq -r '.[].id')) || {
-    log_error 'Failed to parse device list.'
-    exit 1
+    throw_error 'Failed to parse device list.'
   }
 
   [[ ${#ALL_EXISTING_DEVICES[@]} -eq 0 ]] && {
@@ -679,8 +657,7 @@ upload_image_from_local_path()
     --project "${PROJECT_ID}" \
     --instance "${INSTANCE_ID}" \
     "${IMAGE_NAME}" "${IMAGE_TYPE}" "${IMAGE_ENCODING}" "${LOCAL_FILE_PATH}")" || {
-    log_error "Failed to upload image for ${LOCAL_FILE_PATH}."
-    exit 1
+    throw_error "Failed to upload image for ${LOCAL_FILE_PATH}."
   }
 
   echo "${create_image_response}" | jq -r '.[0].id' || {
@@ -710,8 +687,7 @@ wait_for_instance_status()
 
   case "${TARGET_INSTANCE_STATUS}" in
     '')
-      log_error 'TARGET_INSTANCE_STATUS parameter cannot be empty.'
-      exit 1
+      throw_error 'TARGET_INSTANCE_STATUS parameter cannot be empty.'
       ;;
     'off')
       INSTANCE_FAILURE_STATUS='on'
@@ -720,8 +696,7 @@ wait_for_instance_status()
       INSTANCE_FAILURE_STATUS='off'
       ;;
     *)
-      log_error 'Unknown target instance status.'
-      exit 1
+      throw_error 'Unknown target instance status.'
       ;;
   esac
 
@@ -733,8 +708,7 @@ wait_for_instance_status()
         log_warn "Failed to get instance status. Checking again in ${SLEEP_TIME_DEFAULT} seconds."
         ;;
       "${INSTANCE_FAILURE_STATUS}")
-        log_error "Target is ${TARGET_INSTANCE_STATUS}, but current status is ${CURRENT_INSTANCE_STATUS}."
-        exit 1
+        throw_error "Target is ${TARGET_INSTANCE_STATUS}, but current status is ${CURRENT_INSTANCE_STATUS}."
         ;;
       "${INSTANCE_ERROR_STATUS}" | "${INSTANCE_PAUSED_STATUS}")
         log_error "Instance is in ${CURRENT_INSTANCE_STATUS} status."
@@ -755,8 +729,7 @@ install_openvpn_dependencies()
   if command -v openvpn > /dev/null; then
     log_info 'Installed openvpn.'
   else
-    log_error 'Failed to install openvpn dependency'
-    exit 1
+    throw_error 'Failed to install openvpn dependency'
   fi
 }
 
@@ -764,8 +737,7 @@ ensure_adb_dependency()
 {
   command -v adb > /dev/null || {
     [ "$(uname -s)" = 'Darwin' ] && {
-      log_error 'Cannot find adb dependency in PATH.'
-      exit 1
+      throw_error 'Cannot find adb dependency in PATH.'
     }
     log_info 'Installing adb dependency.'
     sudo apt-get -qq update
@@ -773,8 +745,7 @@ ensure_adb_dependency()
     if command -v adb > /dev/null; then
       log_info 'Installed adb dependency.'
     else
-      log_error 'Failed to install adb dependency.'
-      exit 1
+      throw_error 'Failed to install adb dependency.'
     fi
   }
 }
@@ -785,14 +756,12 @@ install_usbfluxd_and_dependencies()
     if [ -d '/Applications/USBFlux.app/Contents/Resources' ]; then
       return
     else
-      log_error "Please install the USBFlux application from the Corellium virtual device's Connect tab."
-      exit 1
+      throw_error "Please install the USBFlux application from the Corellium virtual device's Connect tab."
     fi
   }
 
   command -v git > /dev/null || {
-    log_error 'Unable to find git in PATH.'
-    exit 1
+    throw_error 'Unable to find git in PATH.'
   }
 
   local USBFLUXD_APT_DEPS=(
@@ -811,8 +780,7 @@ install_usbfluxd_and_dependencies()
       USBFLUXD_APT_DEPS+=('libimobiledevice-1.0-6')
       ;;
     *)
-      log_error "Unknown architecture '$(uname -m)'."
-      exit 1
+      throw_error "Unknown architecture '$(uname -m)'."
       ;;
   esac
 
@@ -844,8 +812,7 @@ install_usbfluxd_and_dependencies()
   done
   for EXPECTED_BINARY in "${USBFLUXD_EXPECTED_BINARIES[@]}"; do
     if ! command -v "${EXPECTED_BINARY}" > /dev/null; then
-      log_error "Failed to install ${EXPECTED_BINARY}."
-      exit 1
+      throw_error "Failed to install ${EXPECTED_BINARY}."
     fi
   done
   log_info 'Installed usbfluxd and dependencies.'
@@ -899,8 +866,7 @@ connect_to_instance()
       verify_usbflux_connection "${INSTANCE_ID}"
       ;;
     *)
-      log_error "Unknown flavor type ${INSTANCE_FLAVOR}."
-      exit 1
+      throw_error "Unknown flavor type ${INSTANCE_FLAVOR}."
       ;;
   esac
 }
@@ -946,8 +912,7 @@ disconnect_from_instance()
       delete_instance_from_usbfluxd "${INSTANCE_ID}"
       ;;
     *)
-      log_error "Unknown flavor type ${INSTANCE_FLAVOR}."
-      exit 1
+      throw_error "Unknown flavor type ${INSTANCE_FLAVOR}."
       ;;
   esac
 }
@@ -995,8 +960,7 @@ is_services_ip_conneted_with_adb()
 run_usbfluxd_and_dependencies()
 {
   if ! command -v usbfluxd > /dev/null; then
-    log_error 'Cannot find usbfluxd in local environment PATH.'
-    exit 1
+    throw_error 'Cannot find usbfluxd in local environment PATH.'
   fi
   case "$(uname -s)" in
     Darwin)
@@ -1035,8 +999,7 @@ add_instance_to_usbfluxd_and_verify()
   INSTANCE_UDID="$(get_instance_udid "${INSTANCE_ID}")"
   INSTANCE_USBFLUXD_SOCKET="${INSTANCE_SERVICES_IP}:${USBFLUXD_PORT}"
   command -v usbfluxctl > /dev/null || {
-    log_error 'Cannot find usbfluxctl in local environment PATH.'
-    exit 1
+    throw_error 'Cannot find usbfluxctl in local environment PATH.'
   }
   if is_udid_listed_on_idevice_id "${INSTANCE_UDID}"; then
     log_info "Device ${INSTANCE_UDID} is already listed on idevice_id."
@@ -1060,8 +1023,7 @@ sleep_until_udid_listed_on_idevice_id()
 {
   local INSTANCE_UDID="${1:?}"
   command -v usbfluxctl > /dev/null || {
-    log_error 'Cannot find usbfluxctl in local environment PATH.'
-    exit 1
+    throw_error 'Cannot find usbfluxctl in local environment PATH.'
   }
   until idevice_id "${INSTANCE_UDID}"; do sleep 0.1; done
 }
@@ -1070,8 +1032,7 @@ sleep_while_udid_listed_on_idevice_id()
 {
   local INSTANCE_UDID="${1:?}"
   command -v usbfluxctl > /dev/null || {
-    log_error 'Cannot find usbfluxctl in local environment PATH.'
-    exit 1
+    throw_error 'Cannot find usbfluxctl in local environment PATH.'
   }
   while idevice_id "${INSTANCE_UDID}"; do sleep 0.1; done
 }
@@ -1085,8 +1046,7 @@ delete_instance_from_usbfluxd()
   INSTANCE_UDID="$(get_instance_udid "${INSTANCE_ID}")"
   INSTANCE_USBFLUXD_SOCKET="${INSTANCE_SERVICES_IP}:${USBFLUXD_PORT}"
   command -v usbfluxctl > /dev/null || {
-    log_error 'Cannot find usbfluxctl in local environment PATH.'
-    exit 1
+    throw_error 'Cannot find usbfluxctl in local environment PATH.'
   }
   log_info "Removing device at ${INSTANCE_USBFLUXD_SOCKET} from usbfluxd via usbfluxctl."
   usbfluxctl del "${INSTANCE_USBFLUXD_SOCKET}"
@@ -1102,8 +1062,7 @@ verify_usbflux_connection()
   local INSTANCE_UDID
   for binary_name in idevice_id idevicepair; do
     command -v "${binary_name}" > /dev/null || {
-      log_error "Cannot find the '${binary_name}' binary. Please install using apt (Ubuntu) or brew (macOS)."
-      exit 1
+      throw_error "Cannot find the '${binary_name}' binary. Please install using apt (Ubuntu) or brew (macOS)."
     }
   done
   INSTANCE_UDID="$(get_instance_udid "${INSTANCE_ID}")"
@@ -1115,8 +1074,7 @@ verify_usbflux_connection()
   log_info 'Paired to Corellium device with idevicepair.'
   log_info 'Validing pairing to Corellium device with idevicepair.'
   idevicepair --udid "${INSTANCE_UDID}" validate || {
-    log_error 'Failed to validate that device is paired to host.'
-    exit 1
+    throw_error 'Failed to validate that device is paired to host.'
   }
   log_info 'Validated pairing to Corellium device with idevicepair.'
 }
@@ -1135,8 +1093,7 @@ is_app_running_on_instance()
     APP_STATUS_JSON_RESPONSE="$(corellium instance apps \
       --instance "${INSTANCE_ID}" \
       --project "${PROJECT_ID}")" || {
-      log_error 'Failed to check app status again.'
-      exit 1
+      throw_error 'Failed to check app status again.'
     }
   }
 
@@ -1144,8 +1101,7 @@ is_app_running_on_instance()
     jq -r \
       --arg app_package_name "${APP_PACKAGE_NAME}" \
       '.[] | select(.bundleID == $app_package_name) | .running')" || {
-    log_error 'Failed to parse app status JSON response.'
-    exit 1
+    throw_error 'Failed to parse app status JSON response.'
   }
 
   if [ "${APP_RUNNING_STATUS}" = 'true' ]; then
@@ -1169,8 +1125,7 @@ ensure_app_is_running_on_instance()
   local INSTANCE_ID="${1:?}"
   local APP_PACKAGE_NAME="${2:?}"
   is_app_running_on_instance "${INSTANCE_ID}" "${APP_PACKAGE_NAME}" || {
-    log_error "${APP_PACKAGE_NAME} is not running on instance ${INSTANCE_ID}."
-    exit 1
+    throw_error "${APP_PACKAGE_NAME} is not running on instance ${INSTANCE_ID}."
   }
 }
 
@@ -1182,12 +1137,10 @@ remote_code_execution_with_adb()
   local TARGET_ADB_SOCKET="${TARGET_SERVICES_IP}:${TARGET_ADB_PORT}"
   log_info "Executing ${COMMAND_TO_EXECUTE} on device at ${TARGET_SERVICES_IP}."
   is_services_ip_conneted_with_adb "${TARGET_SERVICES_IP}" || {
-    log_error "Cannot find adb connection to ${TARGET_SERVICES_IP}."
-    exit 1
+    throw_error "Cannot find adb connection to ${TARGET_SERVICES_IP}."
   }
   adb -s "${TARGET_ADB_SOCKET}" shell su root "${COMMAND_TO_EXECUTE}" || {
-    log_error 'Failed to execute remote command with ADB.'
-    exit 1
+    throw_error 'Failed to execute remote command with ADB.'
   }
 }
 
@@ -1199,7 +1152,6 @@ remote_code_execution_with_ssh()
   log_info "Executing ${COMMAND_TO_EXECUTE} on device at ${TARGET_SERVICES_IP}."
   # TODO need to handle authentication with either password or project SSH key
   ssh "root@${TARGET_SERVICES_IP}" "${COMMAND_TO_EXECUTE}" || {
-    log_error 'Failed to execute remote command with SSH.'
-    exit 1
+    throw_error 'Failed to execute remote command with SSH.'
   }
 }

@@ -44,8 +44,7 @@ launch_appium_runner_ios()
     --bundle "${APPIUM_RUNNER_IOS_BUNDLE_ID}" > /dev/null; then
     log_info "Launched app ${APPIUM_RUNNER_IOS_BUNDLE_ID}."
   else
-    log_error "Failed to launch app ${APPIUM_RUNNER_IOS_BUNDLE_ID}."
-    exit 1
+    throw_error "Failed to launch app ${APPIUM_RUNNER_IOS_BUNDLE_ID}."
   fi
 }
 
@@ -128,8 +127,7 @@ get_raw_matrix_report()
   case "${MATRIX_REPORT_TARGET_FORMAT}" in
     html | json) ;;
     *)
-      log_error "Invalid MATRIX report format ${MATRIX_REPORT_TARGET_FORMAT}."
-      exit 1
+      throw_error "Invalid MATRIX report format ${MATRIX_REPORT_TARGET_FORMAT}."
       ;;
   esac
   corellium matrix download-report \
@@ -276,8 +274,7 @@ wait_for_matrix_assessment_status()
   case "${TARGET_ASSESSMENT_STATUS}" in
     'complete' | 'failed' | 'monitoring' | 'readyForTesting' | 'startMonitoring' | 'stopMonitoring' | 'testing') ;;
     *)
-      log_error "Unsupported target assessment status '${TARGET_ASSESSMENT_STATUS}'."
-      exit 1
+      throw_error "Unsupported target assessment status '${TARGET_ASSESSMENT_STATUS}'."
       ;;
   esac
 
@@ -291,12 +288,10 @@ wait_for_matrix_assessment_status()
         ASSESSMENT_STATUS_SLEEP_TIME="${SLEEP_TIME_DEFAULT}"
         ;;
       'failed')
-        log_error "Detected a failed run. Last state was '${LAST_ASSESSMENT_STATUS}'."
-        exit 1
+        throw_error "Detected a failed run. Last state was '${LAST_ASSESSMENT_STATUS}'."
         ;;
       'monitoring')
-        log_error 'Cannot wait when status is monitoring.'
-        exit 1
+        throw_error 'Cannot wait when status is monitoring.'
         ;;
       'testing')
         ASSESSMENT_STATUS_SLEEP_TIME="${SLEEP_TIME_FOR_TESTING}"
@@ -314,21 +309,18 @@ wait_for_matrix_assessment_status()
 run_appium_server()
 {
   [ -z "${ANDROID_HOME:-}" ] && [ -z "${ANDROID_SDK_ROOT:-}" ] && {
-    log_error 'Neither ANDROID_HOME nor ANDROID_SDK_ROOT environment variable is set.'
-    exit 1
+    throw_error 'Neither ANDROID_HOME nor ANDROID_SDK_ROOT environment variable is set.'
   }
   local APPIUM_SERVER_IP='127.0.0.1'
   local APPIUM_SERVER_PORT='4723'
   local APPIUM_SERVER_SOCKET="${APPIUM_SERVER_IP:?}:${APPIUM_SERVER_PORT}"
   local APPIUM_SERVER_STATUS_URL="http://${APPIUM_SERVER_SOCKET}/status"
   if ! command -v appium > /dev/null; then
-    log_error 'Cannot find appium in PATH.'
-    exit 1
+    throw_error 'Cannot find appium in PATH.'
   elif curl --silent --max-time 2 "${APPIUM_SERVER_STATUS_URL}"; then
     log_info "Found a healthy appium server at ${APPIUM_SERVER_SOCKET}."
   elif lsof -i :"${APPIUM_SERVER_PORT}"; then
-    log_error "Cannot find a healthy appium server, but port ${APPIUM_SERVER_PORT} is being used."
-    exit 1
+    throw_error "Cannot find a healthy appium server, but port ${APPIUM_SERVER_PORT} is being used."
   else
     log_info 'Starting appium server.'
     appium --config data/config/appium_server.json &
@@ -370,17 +362,14 @@ EOF
     -X POST "http://127.0.0.1:${DEFAULT_APPIUM_PORT}/session" \
     -H "Content-Type: application/json" \
     -d "${APPIUM_SESSION_JSON_PAYLOAD}")" || {
-    log_error 'Failed to open appium session.'
-    exit 1
+    throw_error 'Failed to open appium session.'
   }
   OPENED_SESSION_ID="$(echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" | jq -r '.value.sessionId')" || {
-    log_error 'Failed to parse open appium session JSON response.'
-    exit 1
+    throw_error 'Failed to parse open appium session JSON response.'
   }
   if [ -z "${OPENED_SESSION_ID}" ] || [ "${OPENED_SESSION_ID}" = 'null' ]; then
     echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" >&2
-    log_error 'Opened a null Appium session.'
-    exit 1
+    throw_error 'Opened a null Appium session.'
   fi
   echo "${OPENED_SESSION_ID}"
 }
@@ -400,12 +389,10 @@ open_appium_session_ios()
 
   log_info "Confirming appium runner is active on instance at ${INSTANCE_SERVICES_IP}."
   APPIUM_RUNNER_JSON_RESPONSE="$(curl --silent --retry 5 "http://${APPIUM_RUNNER_SOCKET}/status")" || {
-    log_error 'Failed to check appium runner status.'
-    exit 1
+    throw_error 'Failed to check appium runner status.'
   }
   echo "${APPIUM_RUNNER_JSON_RESPONSE}" | jq -e '.value.ready == true' > /dev/null || {
-    log_error 'Bad status response from appium runner'
-    exit 1
+    throw_error 'Bad status response from appium runner'
   }
   log_info "Confirmed appium runner is active at instance ${INSTANCE_SERVICES_IP}."
 
@@ -430,17 +417,14 @@ EOF
     -X POST "http://127.0.0.1:${DEFAULT_APPIUM_PORT}/session" \
     -H "Content-Type: application/json" \
     -d "${APPIUM_SESSION_JSON_PAYLOAD}")" || {
-    log_error 'Failed to open appium session.'
-    exit 1
+    throw_error 'Failed to open appium session.'
   }
   OPENED_SESSION_ID="$(echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" | jq -r '.value.sessionId')" || {
-    log_error 'Failed to parse open appium session JSON response.'
-    exit 1
+    throw_error 'Failed to parse open appium session JSON response.'
   }
   if [ -z "${OPENED_SESSION_ID}" ] || [ "${OPENED_SESSION_ID}" = 'null' ]; then
     echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" >&2
-    log_error 'Opened a null Appium session.'
-    exit 1
+    throw_error 'Opened a null Appium session.'
   fi
   echo "${OPENED_SESSION_ID}"
 }
@@ -453,8 +437,7 @@ close_appium_session()
 
   curl --silent -X DELETE "${APPIUM_API_SESSION_URL}" \
     -H "Content-Type: application/json" > /dev/null || {
-    log_error 'Failed to close session.'
-    exit 1
+    throw_error 'Failed to close session.'
   }
 
   # Verify that the session ID is now invalid
@@ -463,8 +446,7 @@ close_appium_session()
 
   if ! printf '%s' "${GET_APPIUM_SESSION_JSON_RESPONSE}" | jq -e '.value.error == "invalid session id"' > /dev/null; then
     echo "${GET_APPIUM_SESSION_JSON_RESPONSE}"
-    log_error "Appium session ${SESSION_ID} is still valid after close."
-    exit 1
+    throw_error "Appium session ${SESSION_ID} is still valid after close."
   fi
 }
 
@@ -527,12 +509,10 @@ analyze_corellium_cafe_matrix_report()
   local MATRIX_CHECK_TO_ANALYZE='masvs-storage-1-android-12'
   local MATRIX_CHECK_EXPECTED_OUTCOME='fail'
   [ -f "${MATRIX_JSON_REPORT_PATH}" ] || {
-    log_error "${MATRIX_JSON_REPORT_PATH} is not a file."
-    exit 1
+    throw_error "${MATRIX_JSON_REPORT_PATH} is not a file."
   }
   jq '.' "${MATRIX_JSON_REPORT_PATH}" > /dev/null 2>&1 || {
-    log_error "Failed to parse ${MATRIX_JSON_REPORT_PATH}."
-    exit 1
+    throw_error "Failed to parse ${MATRIX_JSON_REPORT_PATH}."
   }
   log_info "Listing failed assessment checks for ${MATRIX_JSON_REPORT_PATH}."
   print_failed_matrix_tests "${MATRIX_JSON_REPORT_PATH}"
@@ -610,8 +590,7 @@ ensure_matrix_check_outcomes_from_local_json_path()
     '.results[] | select(.id == $id) | .outcome == $expected_outcome' \
     "${MATRIX_JSON_REPORT_PATH}" \
     > /dev/null || {
-    log_error "MATRIX check ${MATRIX_CHECK_TO_ANALYZE} is not ${MATRIX_CHECK_EXPECTED_OUTCOME}."
-    exit 1
+    throw_error "MATRIX check ${MATRIX_CHECK_TO_ANALYZE} is not ${MATRIX_CHECK_EXPECTED_OUTCOME}."
   }
 }
 

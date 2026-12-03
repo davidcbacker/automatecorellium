@@ -643,7 +643,7 @@ stop_demo_instances()
     fi
   done <<< "${STOP_INSTANCES}"
   for INSTANCE_ID in "${INSTANCES_TO_STOP[@]}"; do
-    stop_instance "${INSTANCE_ID}"
+    stop_instance "${INSTANCE_ID}" || true
   done
 }
 

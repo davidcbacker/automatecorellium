@@ -215,6 +215,61 @@ EOF
   echo "${CREATED_INSTANCE_ID}"
 }
 
+create_generic_android_instance()
+{
+  local ANDROID_VERSION="${1:?}"
+  local PROJECT_ID="${2:?}"
+  local NAME_PREFIX="${3:-}"
+  local FIRMWARE_VERSION FIRMWARE_BUILD
+  case "${ANDROID_VERSION}" in
+    '16' | '16.0.0')
+      FIRMWARE_VERSION='16.0.0'
+      FIRMWARE_BUILD='r2 userdebug'
+      ;;
+    '15' | '15.0.0')
+      FIRMWARE_VERSION='15.0.0'
+      FIRMWARE_BUILD='r36 userdebug'
+      ;;
+    '14' | '14.0.0')
+      FIRMWARE_VERSION='14.0.0'
+      FIRMWARE_BUILD='r75 userdebug'
+      ;;
+    '13' | '13.0.0')
+      FIRMWARE_VERSION='13.0.0'
+      FIRMWARE_BUILD='r84 userdebug'
+      ;;
+    '12' | '12.0.0')
+      FIRMWARE_VERSION='12.0.0'
+      FIRMWARE_BUILD='r26 userdebug'
+      ;;
+    '11' | '11.0.0')
+      FIRMWARE_VERSION='11.0.0'
+      FIRMWARE_BUILD='r25 userdebug'
+      ;;
+    '10' | '10.0.0')
+      FIRMWARE_VERSION='10.0.0'
+      FIRMWARE_BUILD='r47 userdebug'
+      ;;
+    '9' | '9.0.0')
+      FIRMWARE_VERSION='9.0.0'
+      FIRMWARE_BUILD='r30 userdebug'
+      ;;
+    '8.1' | '8.1.0')
+      FIRMWARE_VERSION='8.1.0'
+      FIRMWARE_BUILD='r60 userdebug'
+      ;;
+    '7.1.2')
+      FIRMWARE_VERSION='7.1.2'
+      FIRMWARE_BUILD='r36 userdebug'
+      ;;
+    *)
+      log_error "Unsupported Android version '${ANDROID_VERSION}'."
+      exit 1
+      ;;
+  esac
+  create_instance 'ranchu' "${FIRMWARE_VERSION}" "${FIRMWARE_BUILD}" "${PROJECT_ID}" "${NAME_PREFIX}"
+}
+
 delete_instance()
 {
   local INSTANCE_ID="${1:?}"
@@ -380,16 +435,34 @@ get_instance_flavor()
   local GET_INSTANCE_RESPONSE_JSON INSTANCE_FLAVOR
   GET_INSTANCE_JSON="$(get_instance_json "${INSTANCE_ID}")"
   INSTANCE_FLAVOR="$(echo "${GET_INSTANCE_JSON}" | jq -r '.flavor')" || {
-    log_error "Failed to parse get details JSON response for instance ${INSTANCE_ID}."
+    log_error "Failed to find flavor from GET JSON response for instance ${INSTANCE_ID}."
     exit 1
   }
   echo "${INSTANCE_FLAVOR}"
 }
 
+is_instance_panicked()
+{
+  local INSTANCE_ID="${1:?}"
+  local GET_INSTANCE_JSON
+  GET_INSTANCE_JSON="$(get_instance_json "${INSTANCE_ID}")"
+  INSTANCE_PANICKED_STATUS="$(echo "${GET_INSTANCE_JSON}" | jq -r '.panicked')" || {
+    log_error "Failed to find panicked status from GET JSON response for instance ${INSTANCE_ID}."
+    exit 1
+  }
+  if [ "${INSTANCE_PANICKED_STATUS}" = 'true' ]; then
+    return 0
+  elif [ "${INSTANCE_PANICKED_STATUS}" = 'false' ]; then
+    return 1
+  else
+    log_error "Unexpected instance panicked status '${INSTANCE_PANICKED_STATUS}' was found."
+    exit 1
+  fi
+}
+
 is_agent_ready()
 {
   local INSTANCE_ID="${1:?}"
-  # pass in project ID to reduce the number of API calls
   local PROJECT_ID="${2:?}"
   local AGENT_READY_JSON_RESPONSE AGENT_READY_STATUS
   AGENT_READY_JSON_RESPONSE="$(corellium ready --instance "${INSTANCE_ID}" --project "${PROJECT_ID}" 2> /dev/null)" || {
@@ -414,7 +487,6 @@ wait_until_agent_ready()
   local PROJECT_ID INSTANCE_STATUS
   PROJECT_ID="$(get_project_from_instance_id "${INSTANCE_ID}")"
   log_info 'Waiting until virtual device agent is ready.'
-  # pass project ID into is_agent_ready() to reduce the number of API calls
   while ! is_agent_ready "${INSTANCE_ID}" "${PROJECT_ID}"; do
     INSTANCE_STATUS="$(get_instance_status "${INSTANCE_ID}")"
     case "${INSTANCE_STATUS}" in
@@ -427,6 +499,10 @@ wait_until_agent_ready()
         exit 1
         ;;
     esac
+    is_instance_panicked "${INSTANCE_ID}" && {
+      log_error "Instance ${INSTANCE_ID} is in a panicked state."
+      exit 1
+    }
     sleep "${AGENT_READY_SLEEP_TIME}"
   done
   log_info 'Virtual device agent is ready.'
@@ -622,7 +698,7 @@ stop_demo_instances()
     fi
   done <<< "${STOP_INSTANCES}"
   for INSTANCE_ID in "${INSTANCES_TO_STOP[@]}"; do
-    stop_instance "${INSTANCE_ID}"
+    stop_instance "${INSTANCE_ID}" || true
   done
 }
 
@@ -786,10 +862,7 @@ install_usbfluxd_and_dependencies()
   )
 
   case "$(uname -m)" in
-    amd64 | x86_64)
-      USBFLUXD_APT_DEPS+=('libimobiledevice6')
-      ;;
-    aarch64 | arm64)
+    amd64 | x86_64 | aarch64 | arm64)
       USBFLUXD_APT_DEPS+=('libimobiledevice-1.0-6')
       ;;
     *)

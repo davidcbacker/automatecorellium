@@ -15,6 +15,8 @@ concurrency:
   queue: max
 
 env:
+  ANDROID_HOME: ${{ vars.ACTIONS_UBUNTU_RUNNER_ANDROID_HOME_PATH }}
+  CORELLIUM_CAFE_ANDROID_PACKAGE_NAME: com.corellium.cafe
   TERM: xterm
   VPN_CONFIG_PATH: /home/runner/my_vpn_config.ovpn
 
@@ -26,6 +28,7 @@ jobs:
     strategy:
       matrix:
         android-os: [16, 15, 14, 13, 12, 11, 10]
+      max-parallel: 2
     steps:
       - name: Pull the latest code
         uses: actions/checkout@v7
@@ -58,19 +61,16 @@ jobs:
           echo "$(pwd)/node_modules/.bin" >> "${GITHUB_PATH}"
       - name: Log in to Corellium
         run: |
-          echo "Logging in with secret keys ${{ matrix.api_endpoint_secret_key }} and ${{ matrix.api_token_secret_key }}"
+          echo "Logging in."
           corellium login \
             --apitoken ${{ secrets.CORELLIUM_API_TOKEN }} \
             --endpoint ${{ secrets.CORELLIUM_API_ENDPOINT }}
+          echo "Logged in."
       - name: Wait until available cores
         timeout-minutes: 30
         run: |
           source ./src/functions.sh && set -euo pipefail
-          if [ "${{ matrix.hardware_flavor }}" = 'ranchu' ]; then
-            wait_until_available_cores "${{ matrix.default_corellium_project }}" '2'
-          else
-            wait_until_available_cores "${{ matrix.default_corellium_project }}" '6'
-          fi
+          wait_until_available_cores "${{ vars.CORELLIUM_DEFAULT_PROJECT }}" '2'
       - name: Create Android ${{ matrix.android-os}} instance
         timeout-minutes: 1
         env:
@@ -80,12 +80,11 @@ jobs:
         run: |
           source ./src/functions.sh && set -euo pipefail
           log_info "Creating Android ${{ matrix.android-os}} instance."
-          CREATED_DEVICE_FARM_INSTANCE_IDS=$(create_device_farm_instances)
-          log_info "Created instances:"
-          for device_id in ${DEVICE_FARM_INSTANCE_IDS[&]}; do
-            log_info "${device_id}"
-          done
-          echo "DEVICE_FARM_INSTANCE_IDS=$(CREATED_DEVICE_FARM_INSTANCE_IDS[*])" >> "${GITHUB_ENV}"
+          source ./src/functions.sh && set -euo pipefail
+          log_info "Creating instance."
+          CREATED_CORELLIUM_INSTANCE_ID="$(create_generic_android_device "${{ matrix.android-os }}")"
+          log_info "Created instance ${CREATED_CORELLIUM_INSTANCE_ID}."
+          echo "CORELLIUM_INSTANCE_ID=${CREATED_CORELLIUM_INSTANCE_ID}" >> "${GITHUB_ENV}"
           log_info 'Updated environmental variables for ephemeral instance.'
       - name: Install additional runner dependencies
         run: |
@@ -94,60 +93,42 @@ jobs:
           install_appium_server_and_dependencies
           install_openvpn_dependencies
           ensure_adb_dependency
-          # install_usbfluxd_and_dependencies # iOS only
-          fi
       - name: Wait for instance agent ready
         timeout-minutes: 30
         run: |
           source ./src/functions.sh && set -euo pipefail
-          [ -z "${DEVICE_FARM_INSTANCE_IDS}" ] &&
-            log_error "No instance IDs array." &&
-            exit 1
-          read -r -a DEVICE_FARM_INSTANCE_IDS <<< "${DEVICE_FARM_INSTANCE_IDS}"
-          for corellium_instance_id in ${DEVICE_FARM_INSTANCE_IDS[@]}; do
-            start_instance "${corellium_instance_id}"
-            wait_until_agent_ready "${corellium_instance_id}"
-          done
-          # unlock_instance "${CORELLIUM_INSTANCE_ID}" # only for iOS
+          start_instance "${CORELLIUM_INSTANCE_ID}"
+          wait_until_agent_ready "${CORELLIUM_INSTANCE_ID}"
       - name: Connect to project VPN
         timeout-minutes: 2
         run: |
           source ./src/functions.sh && set -euo pipefail
-          [ -z "${CORELLIUM_INSTANCE_ID}" ] &&
-            log_error "No instance id" &&
-            exit 1
-          [ -z "${DEVICE_FARM_INSTANCE_IDS}" ] &&
-            log_error "No instance IDs array." &&
-            exit 1
-          read -r -a DEVICE_FARM_INSTANCE_IDS <<< "${DEVICE_FARM_INSTANCE_IDS}"
           connect_to_vpn_for_instance \
-            "${DEVICE_FARM_INSTANCE_IDS[0]}" \
+            "${CORELLIUM_INSTANCE_ID}" \
             "${{ env.VPN_CONFIG_PATH }}"
-      - name: Connect to device farm instances
+      - name: Connect to instance
+        timeout-minutes: 2
         run: |
           source ./src/functions.sh && set -euo pipefail
-          [ -z "${DEVICE_FARM_INSTANCE_IDS}" ] &&
-            log_error "No instance IDs array." &&
-            exit 1
-          read -r -a DEVICE_FARM_INSTANCE_IDS <<< "${DEVICE_FARM_INSTANCE_IDS}"
-          for corellium_instance_id in ${DEVICE_FARM_INSTANCE_IDS[@]}; do
-            connect_to_instance "${corellium_instance_id}"
-          done
-      - name: Start Appium server
-        run: |
-          echo "TODO"
-          # appium --config data/config/appium_server &
-      - name: Start Appium server Create test sessions to prepare devices
+          connect_to_instance "${CORELLIUM_INSTANCE_ID}" 'ranchu'
+      - name: Start Appium server and run session test
+        timeout-minutes: 15
+        env:
+          CORELLIUM_CAFE_ACTIVITY: .ui.activities.MainActivity
         run: |
           source ./src/functions.sh && set -euo pipefail
-          [ -z "${DEVICE_FARM_INSTANCE_IDS}" ] &&
-            log_error "No instance IDs array." &&
-            exit 1
-          read -r -a DEVICE_FARM_INSTANCE_IDS <<< "${DEVICE_FARM_INSTANCE_IDS}"
-          for corellium_instance_id in ${DEVICE_FARM_INSTANCE_IDS[@]}; do
-            corellium_instance_services_ip="$(get_instance_services_ip "${corellium_instance_id})"
-            create_test_appium_session "${corellium_instance_services_ip}"
-          done
+          source ./src/functions_matrix.sh
+          run_appium_server
+          log_info 'Opening Appium session.'
+          OPEN_APPIUM_SESSION_ID="$(open_appium_session \
+            "${CORELLIUM_INSTANCE_ID}" \
+            "${CORELLIUM_CAFE_ANDROID_PACKAGE_NAME}" \
+            "${CORELLIUM_CAFE_ACTIVITY}")"
+          log_info "Opened Appium session ${OPEN_APPIUM_SESSION_ID}."
+          sleep 5
+          log_info "Closing Appium session ${OPEN_APPIUM_SESSION_ID}."
+          close_appium_session "${OPEN_APPIUM_SESSION_ID}"
+          log_info "Closed Appium session ${OPEN_APPIUM_SESSION_ID}."
       - name: Run Appuim scripts on devices
         run: |
           source ./src/functions.sh && set -euo pipefail
@@ -159,26 +140,61 @@ jobs:
             corellium_instance_services_ip="$(get_instance_services_ip "${corellium_instance_id})"
             connect_to_instance "${corellium_instance_id}"
           done
-      - name: Disconnect from devices
+      - name: Disconnect from device
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
         run: |
           source ./src/functions.sh && set -euo pipefail
-          [ -z "${DEVICE_FARM_INSTANCE_IDS}" ] &&
-            log_error "No instance IDs array." &&
-            exit 1
-          read -r -a DEVICE_FARM_INSTANCE_IDS <<< "${DEVICE_FARM_INSTANCE_IDS}"
-          for corellium_instance_id in ${DEVICE_FARM_INSTANCE_IDS[@]}; do
-            connect_to_instance "${corellium_instance_id}"
-          done
-      - name: Delete instances
+          if [ -z "${CORELLIUM_INSTANCE_ID:-}" ]; then
+            log_info 'CORELLIUM_INSTANCE_ID is not set.'
+          else
+            disconnect_from_instance "${CORELLIUM_INSTANCE_ID}" 'ranchu' || {
+              log_error 'Unable to disconnect from device. Retrying.'
+              disconnect_from_instance "${CORELLIUM_INSTANCE_ID}" 'ranchu'
+            }
+          fi
+      - name: Delete instance
+        if: always()
+        timeout-minutes: 15
+        env:
+          CORELLIUM_API_ENDPOINT: ${{ secrets[matrix.api_endpoint_secret_key] }}
+          CORELLIUM_API_TOKEN: ${{ secrets[matrix.api_token_secret_key] }}
         run: |
           source ./src/functions.sh && set -euo pipefail
-          [ -z "${DEVICE_FARM_INSTANCE_IDS}" ] &&
-            log_error "No instance IDs array." &&
-            exit 1
-          read -r -a DEVICE_FARM_INSTANCE_IDS <<< "${DEVICE_FARM_INSTANCE_IDS}"
-          for corellium_instance_id in ${DEVICE_FARM_INSTANCE_IDS[@]}; do
-            delete_instance "${corellium_instance_id}"
-          done
-      - name: Clean up runner environment
+          if [ -z "${CORELLIUM_INSTANCE_ID:-}" ]; then
+            log_info 'CORELLIUM_INSTANCE_ID is not set.'
+          elif does_instance_exist "${CORELLIUM_INSTANCE_ID}"; then
+            log_info "Ready to delete ephemeral instance ${CORELLIUM_INSTANCE_ID}."
+            stop_instance "${CORELLIUM_INSTANCE_ID}" || true
+            delete_instance "${CORELLIUM_INSTANCE_ID}"
+          fi
+      - name: Clean up Corellium auth and processes
+        if: always()
+        timeout-minutes: 1
+        env:
+          CORELLIUM_CLI_PROFILE: '/home/runner/.config/.corellium/profile.json'
         run: |
-          echo 'TODO kill processes and delete the vpn and such'
+          readonly FILES_TO_DELETE=(
+            "${CORELLIUM_CLI_PROFILE}"
+            "${VPN_CONFIG_PATH}"
+          )
+          PROCS_TO_KILL=(
+            MainThread
+            appium
+            avahi-daemon
+            openvpn
+          )
+          for FILE_PATH in "${FILES_TO_DELETE[@]}"; do
+            if [ -f "${FILE_PATH}" ]; then
+              echo "[+] Deleting ${FILE_PATH}"
+              rm -f "${FILE_PATH}"
+            fi
+          done
+          for PROCESS in "${PROCS_TO_KILL[@]}"; do
+            if pgrep "${PROCESS}" > /dev/null 2>&1; then
+              echo "[+] Killing ${PROCESS}"
+              sudo killall "${PROCESS}"
+              echo "[+] Killed ${PROCESS}"
+            fi
+          done

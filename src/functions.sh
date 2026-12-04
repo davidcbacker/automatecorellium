@@ -198,7 +198,7 @@ EOF
 
   CREATED_INSTANCE_ID="$(echo "${CREATE_INSTANCE_RESPONSE_JSON}" | jq -r .id)" ||
     throw_error "Response does not contain a new instance ID: $(echo "${CREATE_INSTANCE_RESPONSE_JSON}" | jq -r .error)"
-  [ "${CREATED_INSTANCE_ID}" = 'null' ] &
+  [ "${CREATED_INSTANCE_ID}" = 'null' ] &&
     throw_error "Response contains null instance ID: $(echo "${CREATE_INSTANCE_RESPONSE_JSON}" | jq -r .error)"
 
   echo "${CREATED_INSTANCE_ID}"

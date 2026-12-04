@@ -1,5 +1,5 @@
 appium:
-  - '.github/workflows/matrix_with_appium.yaml'
+  - '.github/workflows/appium_device_farm.yaml'
   - 'data/config/appium_android.json'
   - 'data/config/appium_ios.json'
   - 'data/config/appium_server.json'

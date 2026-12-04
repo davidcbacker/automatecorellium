@@ -88,8 +88,7 @@ get_raw_matrix_report()
   case "${MATRIX_REPORT_TARGET_FORMAT}" in
     html | json) ;;
     *)
-      log_error "Invalid MATRIX report format ${MATRIX_REPORT_TARGET_FORMAT}."
-      exit 1
+      throw_error "Invalid MATRIX report format ${MATRIX_REPORT_TARGET_FORMAT}."
       ;;
   esac
   corellium matrix download-report \
@@ -236,8 +235,7 @@ wait_for_matrix_assessment_status()
   case "${TARGET_ASSESSMENT_STATUS}" in
     'complete' | 'failed' | 'monitoring' | 'readyForTesting' | 'startMonitoring' | 'stopMonitoring' | 'testing') ;;
     *)
-      log_error "Unsupported target assessment status '${TARGET_ASSESSMENT_STATUS}'."
-      exit 1
+      throw_error "Unsupported target assessment status '${TARGET_ASSESSMENT_STATUS}'."
       ;;
   esac
 
@@ -251,12 +249,10 @@ wait_for_matrix_assessment_status()
         ASSESSMENT_STATUS_SLEEP_TIME="${SLEEP_TIME_DEFAULT}"
         ;;
       'failed')
-        log_error "Detected a failed run. Last state was '${LAST_ASSESSMENT_STATUS}'."
-        exit 1
+        throw_error "Detected a failed run. Last state was '${LAST_ASSESSMENT_STATUS}'."
         ;;
       'monitoring')
-        log_error 'Cannot wait when status is monitoring.'
-        exit 1
+        throw_error 'Cannot wait when status is monitoring.'
         ;;
       'testing')
         ASSESSMENT_STATUS_SLEEP_TIME="${SLEEP_TIME_FOR_TESTING}"
@@ -276,14 +272,10 @@ analyze_corellium_cafe_matrix_report()
   local MATRIX_JSON_REPORT_PATH="${1:?}"
   local MATRIX_CHECK_TO_ANALYZE='masvs-storage-1-android-12'
   local MATRIX_CHECK_EXPECTED_OUTCOME='fail'
-  [ -f "${MATRIX_JSON_REPORT_PATH}" ] || {
-    log_error "${MATRIX_JSON_REPORT_PATH} is not a file."
-    exit 1
-  }
-  jq '.' "${MATRIX_JSON_REPORT_PATH}" > /dev/null 2>&1 || {
-    log_error "Failed to parse ${MATRIX_JSON_REPORT_PATH}."
-    exit 1
-  }
+  [ -f "${MATRIX_JSON_REPORT_PATH}" ] ||
+    throw_error "${MATRIX_JSON_REPORT_PATH} is not a file."
+  jq '.' "${MATRIX_JSON_REPORT_PATH}" > /dev/null 2>&1 ||
+    throw_error "Failed to parse ${MATRIX_JSON_REPORT_PATH}."
   log_info "Listing failed assessment checks for ${MATRIX_JSON_REPORT_PATH}."
   print_failed_matrix_tests "${MATRIX_JSON_REPORT_PATH}"
   print_high_severity_failed_check_count "${MATRIX_JSON_REPORT_PATH}"
@@ -359,10 +351,8 @@ ensure_matrix_check_outcomes_from_local_json_path()
     --arg expected_outcome "${MATRIX_CHECK_EXPECTED_OUTCOME}" \
     '.results[] | select(.id == $id) | .outcome == $expected_outcome' \
     "${MATRIX_JSON_REPORT_PATH}" \
-    > /dev/null || {
-    log_error "MATRIX check ${MATRIX_CHECK_TO_ANALYZE} is not ${MATRIX_CHECK_EXPECTED_OUTCOME}."
-    exit 1
-  }
+    > /dev/null ||
+    throw_error "MATRIX check ${MATRIX_CHECK_TO_ANALYZE} is not ${MATRIX_CHECK_EXPECTED_OUTCOME}."
 }
 
 compress_matrix_runtime_artifacts()

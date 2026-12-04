@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: appium-device-farm
+  group: ${{ github.event_name == 'schedule' && 'corellium-matrix-appium-scheduled' || 'corellium-matrix-appium-development' }}
   cancel-in-progress: false
   queue: max
 

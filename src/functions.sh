@@ -192,22 +192,14 @@ EOF
     -H "Authorization: Bearer ${CORELLIUM_API_TOKEN}" \
     -H "Content-Type: application/json" \
     -d "${CREATE_INSTANCE_REQUEST_DATA}")" || {
-    log_error "Failed to create new instance in project ${PROJECT_ID}."
     echo "${CREATE_INSTANCE_REQUEST_DATA}" >&2
-    exit 1
+    throw_error "Failed to create new instance in project ${PROJECT_ID}."
   }
 
   CREATED_INSTANCE_ID="$(echo "${CREATE_INSTANCE_RESPONSE_JSON}" | jq -r .id)" ||
     throw_error "Response does not contain a new instance ID: $(echo "${CREATE_INSTANCE_RESPONSE_JSON}" | jq -r .error)"
-
-  [ "${CREATED_INSTANCE_ID}" = 'null' ] && {
-    log_error 'Response contains a null instance ID.'
-    log_error "$(echo "${CREATE_INSTANCE_RESPONSE_JSON}" | jq -r .error)"
-    echo "DEBUG LISTING ALL PROJECTS"
-    get_projects_list
-    echo "DEBUG EXITING"
-    exit 1
-  }
+  [ "${CREATED_INSTANCE_ID}" = 'null' ] &
+    throw_error "Response contains null instance ID: $(echo "${CREATE_INSTANCE_RESPONSE_JSON}" | jq -r .error)"
 
   echo "${CREATED_INSTANCE_ID}"
 }

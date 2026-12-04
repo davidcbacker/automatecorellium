@@ -50,7 +50,6 @@ jobs:
       }}
     uses: ./.github/workflows/lint.yaml
     with:
-      appium: ${{ needs.changes.outputs.appium }}
       ci: ${{ needs.changes.outputs.ci }}
       markdown: ${{ needs.changes.outputs.markdown }}
       python: ${{ needs.changes.outputs.python }}

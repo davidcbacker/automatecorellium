@@ -215,6 +215,61 @@ EOF
   echo "${CREATED_INSTANCE_ID}"
 }
 
+create_generic_android_instance()
+{
+  local ANDROID_VERSION="${1:?}"
+  local PROJECT_ID="${2:?}"
+  local NAME_PREFIX="${3:-}"
+  local FIRMWARE_VERSION FIRMWARE_BUILD
+  case "${ANDROID_VERSION}" in
+    '16' | '16.0.0')
+      FIRMWARE_VERSION='16.0.0'
+      FIRMWARE_BUILD='r2 userdebug'
+      ;;
+    '15' | '15.0.0')
+      FIRMWARE_VERSION='15.0.0'
+      FIRMWARE_BUILD='r36 userdebug'
+      ;;
+    '14' | '14.0.0')
+      FIRMWARE_VERSION='14.0.0'
+      FIRMWARE_BUILD='r75 userdebug'
+      ;;
+    '13' | '13.0.0')
+      FIRMWARE_VERSION='13.0.0'
+      FIRMWARE_BUILD='r84 userdebug'
+      ;;
+    '12' | '12.0.0')
+      FIRMWARE_VERSION='12.0.0'
+      FIRMWARE_BUILD='r26 userdebug'
+      ;;
+    '11' | '11.0.0')
+      FIRMWARE_VERSION='11.0.0'
+      FIRMWARE_BUILD='r25 userdebug'
+      ;;
+    '10' | '10.0.0')
+      FIRMWARE_VERSION='10.0.0'
+      FIRMWARE_BUILD='r47 userdebug'
+      ;;
+    '9' | '9.0.0')
+      FIRMWARE_VERSION='9.0.0'
+      FIRMWARE_BUILD='r30 userdebug'
+      ;;
+    '8.1' | '8.1.0')
+      FIRMWARE_VERSION='8.1.0'
+      FIRMWARE_BUILD='r60 userdebug'
+      ;;
+    '7.1.2')
+      FIRMWARE_VERSION='7.1.2'
+      FIRMWARE_BUILD='r36 userdebug'
+      ;;
+    *)
+      log_error "Unsupported Android version '${ANDROID_VERSION}'."
+      exit 1
+      ;;
+  esac
+  create_instance 'ranchu' "${FIRMWARE_VERSION}" "${FIRMWARE_BUILD}" "${PROJECT_ID}" "${NAME_PREFIX}"
+}
+
 delete_instance()
 {
   local INSTANCE_ID="${1:?}"

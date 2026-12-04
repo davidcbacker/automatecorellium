@@ -304,14 +304,15 @@ get_instance_json()
   local INSTANCE_ID="${1:?}"
   local GET_INSTANCE_RESPONSE_JSON
   GET_INSTANCE_RESPONSE_JSON="$(corellium instance get --instance "${INSTANCE_ID}")" || {
-    log_error "Failed to get details for instance ${INSTANCE_ID}. Retrying."
+    log_error "Failed to get details for instance ${INSTANCE_ID}."
+    log_warn 'Retrying get instance details request.'
     GET_INSTANCE_RESPONSE_JSON="$(corellium instance get --instance "${INSTANCE_ID}")" ||
       throw_error "Failed again to get details for instance ${INSTANCE_ID}."
   }
-  echo "${GET_INSTANCE_RESPONSE_JSON}" | jq '.' > /dev/null 2>&1 || {
-    echo "${GET_INSTANCE_RESPONSE_JSON}"
-    throw_error 'Failed to parse JSON response.'
-  }
+
+  echo "${GET_INSTANCE_RESPONSE_JSON}" | jq '.' > /dev/null 2>&1 ||
+    throw_error "Failed to parse JSON response: ${GET_INSTANCE_RESPONSE_JSON}"
+
   echo "${GET_INSTANCE_RESPONSE_JSON}"
 }
 
@@ -635,7 +636,7 @@ upload_image_from_local_path()
     throw_error "Failed to upload image for ${LOCAL_FILE_PATH}."
 
   echo "${create_image_response}" | jq -r '.[0].id' || {
-    log_error 'Failed to parse JSON repsonse for image ID.'
+    throw_error 'Failed to parse JSON repsonse for image ID.'
   }
 }
 
@@ -685,8 +686,7 @@ wait_for_instance_status()
         throw_error "Target is ${TARGET_INSTANCE_STATUS}, but current status is ${CURRENT_INSTANCE_STATUS}."
         ;;
       "${INSTANCE_ERROR_STATUS}" | "${INSTANCE_PAUSED_STATUS}")
-        log_error "Instance is in ${CURRENT_INSTANCE_STATUS} status."
-        exit
+        throw_error "Instance is in ${CURRENT_INSTANCE_STATUS} status."
         ;;
       *) ;;
     esac
@@ -863,9 +863,8 @@ connect_with_adb()
   log_info "Connected over adb to ${INSTANCE_SERVICES_IP}."
   log_info 'Finding connected adb device.'
   is_services_ip_conneted_with_adb "${INSTANCE_SERVICES_IP}" || {
-    log_error "Unable to connect to ${INSTANCE_ID} at ${ADB_CONNECT_SOCKET}."
     adb devices -l
-    exit 1
+    throw_error "Unable to connect to ${INSTANCE_ID} at ${ADB_CONNECT_SOCKET}."
   }
   log_info 'Found connected adb device.'
 }
@@ -909,9 +908,8 @@ disconnect_with_adb()
   log_info "Disconnected over adb from ${INSTANCE_SERVICES_IP}."
   log_info 'Looking for lingering adb connection.'
   is_services_ip_conneted_with_adb "${INSTANCE_SERVICES_IP}" && {
-    log_error "Unable to disconnect from ${INSTANCE_ID} at ${ADB_CONNECT_SOCKET}."
     adb devices -l
-    exit 1
+    throw_error "Unable to disconnect from ${INSTANCE_ID} at ${ADB_CONNECT_SOCKET}."
   }
   log_info "Found no connected adb device at ${INSTANCE_SERVICES_IP}."
 }
@@ -958,7 +956,7 @@ run_usbfluxd_and_dependencies()
       log_info 'Started usbfluxd.'
       ;;
     *)
-      log_error "Cannot run usbmuxd. Unknown kernel type."
+      throw_error "Cannot run usbmuxd. Unknown kernel type."
       ;;
   esac
 }

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: appium-android-farm
+  group: ${{ github.event_name == 'schedule' && 'corellium-matrix-appium-scheduled' || 'corellium-matrix-appium-development' }}
   cancel-in-progress: false
   queue: max
 

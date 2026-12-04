@@ -129,17 +129,30 @@ jobs:
           log_info "Closing Appium session ${OPEN_APPIUM_SESSION_ID}."
           close_appium_session "${OPEN_APPIUM_SESSION_ID}"
           log_info "Closed Appium session ${OPEN_APPIUM_SESSION_ID}."
-      - name: Run Appuim scripts on devices
+      - name: Run Appuim scripts
         run: |
-          source ./src/functions.sh && set -euo pipefail
-          [ -z "${DEVICE_FARM_INSTANCE_IDS}" ] &&
-            log_error "No instance IDs array." &&
-            exit 1
-          read -r -a DEVICE_FARM_INSTANCE_IDS <<< "${DEVICE_FARM_INSTANCE_IDS}"
-          for corellium_instance_id in ${DEVICE_FARM_INSTANCE_IDS[@]}; do
-            corellium_instance_services_ip="$(get_instance_services_ip "${corellium_instance_id})"
-            connect_to_instance "${corellium_instance_id}"
+          TEST_SCRIPTS=(
+              'appium_interactions_cafe_android_mainactivity_login_page.py'
+              'appium_interactions_cafe_android_cartactivity.py'
+              'appium_interactions_cafe_android_customerinfoactivity.py'
+              'appium_interactions_cafe_android_descriptionactivity.py'
+              'appium_interactions_cafe_android_homeactivity.py'
+              'appium_interactions_cafe_android_orderactivity.py'
+              'appium_interactions_cafe_android_orderreviewactivity.py'
+              'appium_interactions_cafe_android_paymentactivity.py'
+              'appium_interactions_cafe_android_secretactivity.py'
+              'appium_interactions_cafe_android_settingsactivity.py'
+              'appium_interactions_cafe_android_webviewactivity.py'
+              'appium_interactions_cafe_android_full_flow_no_blog.py'
+          )
+          CORELLIUM_INSTANCE_SERVICES_IP="$(get_instance_services_ip "${CORELLIUM_INSTANCE_ID}")"
+          for script in "${TEST_SCRIPTS[@]}"; do
+            echo "Testing $script"
+            python3 "src/util/${script}" "${CORELLIUM_INSTANCE_SERVICES_IP}" \
+                > "output/test_output.txt" \
+                2> "output/test_stderr.txt" &
           done
+          log_info 'Finished testing scripts'
       - name: Disconnect from device
         if: always()
         continue-on-error: true
@@ -158,8 +171,8 @@ jobs:
         if: always()
         timeout-minutes: 15
         env:
-          CORELLIUM_API_ENDPOINT: ${{ secrets[matrix.api_endpoint_secret_key] }}
-          CORELLIUM_API_TOKEN: ${{ secrets[matrix.api_token_secret_key] }}
+          CORELLIUM_API_ENDPOINT: ${{ secrets.CORELLIUM_API_ENDPOINT }}
+          CORELLIUM_API_TOKEN: ${{ secrets.CORELLIUM_API_TOKEN }}
         run: |
           source ./src/functions.sh && set -euo pipefail
           if [ -z "${CORELLIUM_INSTANCE_ID:-}" ]; then

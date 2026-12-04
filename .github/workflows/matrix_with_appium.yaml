@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.event_name == 'schedule' && 'corellium-matrix-scheduled' || 'corellium-matrix-development' }}
+  group: ${{ github.event_name == 'schedule' && 'corellium-matrix-appium-scheduled' || 'corellium-matrix-appium-development' }}
   cancel-in-progress: false
   queue: max
 

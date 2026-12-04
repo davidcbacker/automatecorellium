@@ -71,7 +71,7 @@ jobs:
           else
             wait_until_available_cores "${{ matrix.default_corellium_project }}" '6'
           fi
-      - name: Create instances
+      - name: Create Android ${{ matrix.android-os}} instance
         timeout-minutes: 1
         env:
           CORELLIUM_API_ENDPOINT: ${{ secrets.CORELLIUM_API_ENDPOINT }}
@@ -79,7 +79,7 @@ jobs:
           CORELLIUM_INSTANCE_NAME_PREFIX: 'MATRIX Automation'
         run: |
           source ./src/functions.sh && set -euo pipefail
-          log_info "Creating instances."
+          log_info "Creating Android ${{ matrix.android-os}} instance."
           CREATED_DEVICE_FARM_INSTANCE_IDS=$(create_device_farm_instances)
           log_info "Created instances:"
           for device_id in ${DEVICE_FARM_INSTANCE_IDS[&]}; do

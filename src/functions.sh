@@ -215,7 +215,7 @@ EOF
   echo "${CREATED_INSTANCE_ID}"
 }
 
-create_generic_android_device()
+create_generic_android_instance()
 {
   local ANDROID_VERSION="${1:?}"
   local PROJECT_ID="${2:?}"

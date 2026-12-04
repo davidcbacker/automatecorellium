@@ -37,29 +37,26 @@ launch_appium_runner_ios()
     --bundle "${APPIUM_RUNNER_IOS_BUNDLE_ID}" > /dev/null; then
     log_info "Launched app ${APPIUM_RUNNER_IOS_BUNDLE_ID}."
   else
-    log_error "Failed to launch app ${APPIUM_RUNNER_IOS_BUNDLE_ID}."
-    exit 1
+    throw_error "Failed to launch app ${APPIUM_RUNNER_IOS_BUNDLE_ID}."
   fi
 }
+
 
 run_appium_server()
 {
   [ -z "${ANDROID_HOME:-}" ] && [ -z "${ANDROID_SDK_ROOT:-}" ] && {
-    log_error 'Neither ANDROID_HOME nor ANDROID_SDK_ROOT environment variable is set.'
-    exit 1
+    throw_error 'Neither ANDROID_HOME nor ANDROID_SDK_ROOT environment variable is set.'
   }
   local APPIUM_SERVER_IP='127.0.0.1'
   local APPIUM_SERVER_PORT='4723'
   local APPIUM_SERVER_SOCKET="${APPIUM_SERVER_IP:?}:${APPIUM_SERVER_PORT}"
   local APPIUM_SERVER_STATUS_URL="http://${APPIUM_SERVER_SOCKET}/status"
   if ! command -v appium > /dev/null; then
-    log_error 'Cannot find appium in PATH.'
-    exit 1
+    throw_error 'Cannot find appium in PATH.'
   elif curl --silent --max-time 2 "${APPIUM_SERVER_STATUS_URL}"; then
     log_info "Found a healthy appium server at ${APPIUM_SERVER_SOCKET}."
   elif lsof -i :"${APPIUM_SERVER_PORT}"; then
-    log_error "Cannot find a healthy appium server, but port ${APPIUM_SERVER_PORT} is being used."
-    exit 1
+    throw_error "Cannot find a healthy appium server, but port ${APPIUM_SERVER_PORT} is being used."
   else
     log_info 'Starting appium server.'
     appium --config data/config/appium_server.json &
@@ -100,18 +97,13 @@ EOF
   OPEN_APPIUM_SESSION_JSON_RESPONSE="$(curl --silent --retry 5 \
     -X POST "http://127.0.0.1:${DEFAULT_APPIUM_PORT}/session" \
     -H "Content-Type: application/json" \
-    -d "${APPIUM_SESSION_JSON_PAYLOAD}")" || {
-    log_error 'Failed to open appium session.'
-    exit 1
-  }
-  OPENED_SESSION_ID="$(echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" | jq -r '.value.sessionId')" || {
-    log_error 'Failed to parse open appium session JSON response.'
-    exit 1
-  }
+    -d "${APPIUM_SESSION_JSON_PAYLOAD}")" ||
+    throw_error 'Failed to open appium session.'
+  OPENED_SESSION_ID="$(echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" | jq -r '.value.sessionId')" ||
+    throw_error 'Failed to parse open appium session JSON response.'
   if [ -z "${OPENED_SESSION_ID}" ] || [ "${OPENED_SESSION_ID}" = 'null' ]; then
     echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" >&2
-    log_error 'Opened a null Appium session.'
-    exit 1
+    throw_error 'Opened a null Appium session.'
   fi
   echo "${OPENED_SESSION_ID}"
 }
@@ -130,14 +122,10 @@ open_appium_session_ios()
   local APPIUM_RUNNER_SOCKET="${INSTANCE_SERVICES_IP}:${DEFAULT_APPIUM_RUNNER_PORT}"
 
   log_info "Confirming appium runner is active on instance at ${INSTANCE_SERVICES_IP}."
-  APPIUM_RUNNER_JSON_RESPONSE="$(curl --silent --retry 5 "http://${APPIUM_RUNNER_SOCKET}/status")" || {
-    log_error 'Failed to check appium runner status.'
-    exit 1
-  }
-  echo "${APPIUM_RUNNER_JSON_RESPONSE}" | jq -e '.value.ready == true' > /dev/null || {
-    log_error 'Bad status response from appium runner'
-    exit 1
-  }
+  APPIUM_RUNNER_JSON_RESPONSE="$(curl --silent --retry 5 "http://${APPIUM_RUNNER_SOCKET}/status")" ||
+    throw_error 'Failed to check appium runner status.'
+  echo "${APPIUM_RUNNER_JSON_RESPONSE}" | jq -e '.value.ready == true' > /dev/null ||
+    throw_error 'Bad status response from appium runner'
   log_info "Confirmed appium runner is active at instance ${INSTANCE_SERVICES_IP}."
 
   APPIUM_SESSION_JSON_PAYLOAD=$(
@@ -160,18 +148,13 @@ EOF
   OPEN_APPIUM_SESSION_JSON_RESPONSE="$(curl --silent --retry 5 \
     -X POST "http://127.0.0.1:${DEFAULT_APPIUM_PORT}/session" \
     -H "Content-Type: application/json" \
-    -d "${APPIUM_SESSION_JSON_PAYLOAD}")" || {
-    log_error 'Failed to open appium session.'
-    exit 1
-  }
-  OPENED_SESSION_ID="$(echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" | jq -r '.value.sessionId')" || {
-    log_error 'Failed to parse open appium session JSON response.'
-    exit 1
-  }
+    -d "${APPIUM_SESSION_JSON_PAYLOAD}")" ||
+    throw_error 'Failed to open appium session.'
+  OPENED_SESSION_ID="$(echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" | jq -r '.value.sessionId')" ||
+    throw_error 'Failed to parse open appium session JSON response.'
   if [ -z "${OPENED_SESSION_ID}" ] || [ "${OPENED_SESSION_ID}" = 'null' ]; then
     echo "${OPEN_APPIUM_SESSION_JSON_RESPONSE}" >&2
-    log_error 'Opened a null Appium session.'
-    exit 1
+    throw_error 'Opened a null Appium session.'
   fi
   echo "${OPENED_SESSION_ID}"
 }
@@ -183,10 +166,8 @@ close_appium_session()
   local APPIUM_API_SESSION_URL="http://127.0.0.1:${DEFAULT_APPIUM_PORT}/session/${SESSION_ID}"
 
   curl --silent -X DELETE "${APPIUM_API_SESSION_URL}" \
-    -H "Content-Type: application/json" > /dev/null || {
-    log_error 'Failed to close session.'
-    exit 1
-  }
+    -H "Content-Type: application/json" > /dev/null ||
+    throw_error 'Failed to close session.'
 
   # Verify that the session ID is now invalid
   local GET_APPIUM_SESSION_JSON_RESPONSE
@@ -194,8 +175,7 @@ close_appium_session()
 
   if ! printf '%s' "${GET_APPIUM_SESSION_JSON_RESPONSE}" | jq -e '.value.error == "invalid session id"' > /dev/null; then
     echo "${GET_APPIUM_SESSION_JSON_RESPONSE}"
-    log_error "Appium session ${SESSION_ID} is still valid after close."
-    exit 1
+    throw_error "Appium session ${SESSION_ID} is still valid after close."
   fi
 }
 

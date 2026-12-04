@@ -93,7 +93,7 @@ jobs:
       - name: Install additional runner dependencies
         run: |
           source ./src/functions.sh && set -euo pipefail
-          source ./src/functions_matrix.sh
+          source ./src/functions_appium.sh
           install_appium_server_and_dependencies
           install_openvpn_dependencies
           ensure_adb_dependency
@@ -121,7 +121,7 @@ jobs:
           CORELLIUM_CAFE_ACTIVITY: .ui.activities.MainActivity
         run: |
           source ./src/functions.sh && set -euo pipefail
-          source ./src/functions_matrix.sh
+          source ./src/functions_appium.sh
           run_appium_server
           log_info 'Opening Appium session.'
           OPEN_APPIUM_SESSION_ID="$(open_appium_session \

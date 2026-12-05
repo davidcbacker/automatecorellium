@@ -23,7 +23,7 @@ env:
 
 jobs:
   appium-device-farm:
-    name: Appium device farm [Android ${{ matrix.android-os }}]
+    name: Appium [Android ${{ matrix.android-os }}]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:

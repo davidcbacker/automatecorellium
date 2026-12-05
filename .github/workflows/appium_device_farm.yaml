@@ -1,0 +1,227 @@
+name: Appium Device Farm
+
+on:
+  schedule:
+    - cron: "47 23 * * *"
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'schedule' && 'corellium-matrix-appium-scheduled' || 'corellium-matrix-appium-development' }}
+  cancel-in-progress: false
+  queue: max
+
+env:
+  ANDROID_HOME: ${{ vars.ACTIONS_UBUNTU_RUNNER_ANDROID_HOME_PATH }}
+  CORELLIUM_CAFE_ANDROID_PACKAGE_NAME: com.corellium.cafe
+  CORELLIUM_CAFE_ANDROID_SORUCE_URL: TODO
+  TERM: xterm
+  VPN_CONFIG_PATH: /home/runner/my_vpn_config.ovpn
+
+jobs:
+  appium-device-farm:
+    name: Run Appium device farm
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        android-os: [16, 15, 14, 13, 12, 11, 10]
+      max-parallel: 2
+    steps:
+      - name: Pull the latest code
+        uses: actions/checkout@v7
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          cache: 'npm'
+          node-version: 24
+      - name: Check Node package lock
+        run: |
+          npm install --package-lock-only --quiet --no-audit --no-fund
+          if ! git diff --quiet package-lock.json; then
+            {
+              echo -e "\nERROR:\n  Your package-lock.json is out of sync with dependencies."
+              echo -e "\nTO FIX:\n  Run 'npm install --package-lock-only' and commit changes."
+              echo -e "\nGIT DIFF RESULTS:\n"
+              git diff package-lock.json
+            } >&2
+            exit 1
+          fi
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          cache: pip
+          cache-dependency-path: requirements.txt
+          python-version: 3.14
+      - name: Install API dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          echo "$(pwd)/node_modules/.bin" >> "${GITHUB_PATH}"
+      - name: Log in to Corellium
+        run: |
+          echo "Logging in."
+          corellium login \
+            --apitoken ${{ secrets.CORELLIUM_API_TOKEN }} \
+            --endpoint ${{ secrets.CORELLIUM_API_ENDPOINT }}
+          echo "Logged in."
+      - name: Wait until available cores
+        timeout-minutes: 30
+        run: |
+          source ./src/functions.sh && set -euo pipefail
+          wait_until_available_cores "${{ vars.CORELLIUM_DEFAULT_PROJECT }}" '2'
+      - name: Create Android ${{ matrix.android-os}} instance
+        timeout-minutes: 1
+        env:
+          CORELLIUM_API_ENDPOINT: ${{ secrets.CORELLIUM_API_ENDPOINT }}
+          CORELLIUM_API_TOKEN: ${{ secrets.CORELLIUM_API_TOKEN }}
+          CORELLIUM_INSTANCE_NAME_PREFIX: 'MATRIX Automation'
+        run: |
+          source ./src/functions.sh && set -euo pipefail
+          log_info "Creating Android ${{ matrix.android-os}} instance."
+          source ./src/functions.sh && set -euo pipefail
+          log_info "Creating instance."
+          CREATED_CORELLIUM_INSTANCE_ID="$(create_generic_android_instance \
+            "${{ matrix.android-os }}" \
+            "${{ vars.CORELLIUM_DEFAULT_PROJECT }}" \
+            'Android device farm')"
+          log_info "Created instance ${CREATED_CORELLIUM_INSTANCE_ID}."
+          echo "CORELLIUM_INSTANCE_ID=${CREATED_CORELLIUM_INSTANCE_ID}" >> "${GITHUB_ENV}"
+          log_info 'Updated environmental variables for ephemeral instance.'
+      - name: Install additional runner dependencies
+        run: |
+          source ./src/functions.sh && set -euo pipefail
+          source ./src/functions_appium.sh
+          install_appium_server_and_dependencies
+          install_openvpn_dependencies
+          ensure_adb_dependency
+      - name: Wait for instance agent ready
+        timeout-minutes: 30
+        run: |
+          source ./src/functions.sh && set -euo pipefail
+          start_instance "${CORELLIUM_INSTANCE_ID}"
+          wait_until_agent_ready "${CORELLIUM_INSTANCE_ID}"
+      - name: Connect to project VPN
+        timeout-minutes: 2
+        run: |
+          source ./src/functions.sh && set -euo pipefail
+          connect_to_vpn_for_instance \
+            "${CORELLIUM_INSTANCE_ID}" \
+            "${{ env.VPN_CONFIG_PATH }}"
+      - name: Connect to instance
+        timeout-minutes: 2
+        run: |
+          source ./src/functions.sh && set -euo pipefail
+          connect_to_instance "${CORELLIUM_INSTANCE_ID}" 'ranchu'
+      - name: Install Corellium Cafe from URL
+        timeout-minutes: 5
+        env:
+          CORELLIUM_API_ENDPOINT: ${{ secrets[matrix.api_endpoint_secret_key] }}
+          CORELLIUM_API_TOKEN: ${{ secrets[matrix.api_token_secret_key] }}
+        run: |
+          source ./src/functions.sh && set -euo pipefail
+          kill_app "${CORELLIUM_INSTANCE_ID}" "${{ matrix.corellium_cafe_package_name }}"
+          install_app_from_url "${CORELLIUM_INSTANCE_ID}" "${{ matrix.corellium_cafe_source_url }}"
+      - name: Start Appium server and run session test
+        timeout-minutes: 15
+        env:
+          CORELLIUM_CAFE_ACTIVITY: .ui.activities.MainActivity
+        run: |
+          source ./src/functions.sh && set -euo pipefail
+          source ./src/functions_appium.sh
+          run_appium_server
+          log_info 'Opening Appium session.'
+          OPEN_APPIUM_SESSION_ID="$(open_appium_session \
+            "${CORELLIUM_INSTANCE_ID}" \
+            "${CORELLIUM_CAFE_ANDROID_PACKAGE_NAME}" \
+            "${CORELLIUM_CAFE_ACTIVITY}")"
+          log_info "Opened Appium session ${OPEN_APPIUM_SESSION_ID}."
+          sleep 5
+          log_info "Closing Appium session ${OPEN_APPIUM_SESSION_ID}."
+          close_appium_session "${OPEN_APPIUM_SESSION_ID}"
+          log_info "Closed Appium session ${OPEN_APPIUM_SESSION_ID}."
+      - name: Run Appuim scripts
+        run: |
+          TEST_SCRIPTS=(
+              'appium_interactions_cafe_android_mainactivity_login_page.py'
+              'appium_interactions_cafe_android_cartactivity.py'
+              'appium_interactions_cafe_android_customerinfoactivity.py'
+              'appium_interactions_cafe_android_descriptionactivity.py'
+              'appium_interactions_cafe_android_homeactivity.py'
+              'appium_interactions_cafe_android_orderactivity.py'
+              'appium_interactions_cafe_android_orderreviewactivity.py'
+              'appium_interactions_cafe_android_paymentactivity.py'
+              'appium_interactions_cafe_android_secretactivity.py'
+              'appium_interactions_cafe_android_settingsactivity.py'
+              'appium_interactions_cafe_android_webviewactivity.py'
+              'appium_interactions_cafe_android_full_flow_no_blog.py'
+          )
+          CORELLIUM_INSTANCE_SERVICES_IP="$(get_instance_services_ip "${CORELLIUM_INSTANCE_ID}")"
+          for script in "${TEST_SCRIPTS[@]}"; do
+            echo "Testing $script"
+            python3 "src/util/${script}" "${CORELLIUM_INSTANCE_SERVICES_IP}" \
+                > "output/test_output.txt" \
+                2> "output/test_stderr.txt" &
+          done
+          log_info 'Finished testing scripts'
+      - name: Disconnect from device
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          source ./src/functions.sh && set -euo pipefail
+          if [ -z "${CORELLIUM_INSTANCE_ID:-}" ]; then
+            log_info 'CORELLIUM_INSTANCE_ID is not set.'
+          else
+            disconnect_from_instance "${CORELLIUM_INSTANCE_ID}" 'ranchu' || {
+              log_error 'Unable to disconnect from device. Retrying.'
+              disconnect_from_instance "${CORELLIUM_INSTANCE_ID}" 'ranchu'
+            }
+          fi
+      - name: Delete instance
+        if: always()
+        timeout-minutes: 15
+        env:
+          CORELLIUM_API_ENDPOINT: ${{ secrets.CORELLIUM_API_ENDPOINT }}
+          CORELLIUM_API_TOKEN: ${{ secrets.CORELLIUM_API_TOKEN }}
+        run: |
+          source ./src/functions.sh && set -euo pipefail
+          if [ -z "${CORELLIUM_INSTANCE_ID:-}" ]; then
+            log_info 'CORELLIUM_INSTANCE_ID is not set.'
+          elif does_instance_exist "${CORELLIUM_INSTANCE_ID}"; then
+            log_info "Ready to delete ephemeral instance ${CORELLIUM_INSTANCE_ID}."
+            stop_instance "${CORELLIUM_INSTANCE_ID}" || true
+            delete_instance "${CORELLIUM_INSTANCE_ID}"
+          fi
+      - name: Clean up Corellium auth and processes
+        if: always()
+        timeout-minutes: 1
+        env:
+          CORELLIUM_CLI_PROFILE: '/home/runner/.config/.corellium/profile.json'
+        run: |
+          readonly FILES_TO_DELETE=(
+            "${CORELLIUM_CLI_PROFILE}"
+            "${VPN_CONFIG_PATH}"
+          )
+          PROCS_TO_KILL=(
+            MainThread
+            appium
+            avahi-daemon
+            openvpn
+          )
+          for FILE_PATH in "${FILES_TO_DELETE[@]}"; do
+            if [ -f "${FILE_PATH}" ]; then
+              echo "[+] Deleting ${FILE_PATH}"
+              rm -f "${FILE_PATH}"
+            fi
+          done
+          for PROCESS in "${PROCS_TO_KILL[@]}"; do
+            if pgrep "${PROCESS}" > /dev/null 2>&1; then
+              echo "[+] Killing ${PROCESS}"
+              sudo killall "${PROCESS}"
+              echo "[+] Killed ${PROCESS}"
+            fi
+          done

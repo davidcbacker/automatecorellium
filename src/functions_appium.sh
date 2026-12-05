@@ -223,7 +223,7 @@ run_appium_interactions_cafe_android()
   local INSTANCE_SERVICES_IP APPIUM_SESSION_JSON_PAYLOAD
   INSTANCE_SERVICES_IP="$(get_instance_services_ip "${INSTANCE_ID}")"
   log_info 'Starting Appium interactions.'
-  PYTHONUNBUFFERED=1 python3 src/util/appium_interactions/cafe_android/complete_flow.py "${INSTANCE_SERVICES_IP}"
+  PYTHONUNBUFFERED=1 python3 src/appium_interactions/cafe_android/complete_flow.py "${INSTANCE_SERVICES_IP}"
   log_info 'Finished Appium interactions.'
 }
 

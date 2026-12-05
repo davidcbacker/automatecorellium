@@ -59,7 +59,7 @@ jobs:
       static-lint: ${{ needs.changes.outputs.static-lint }}
 
   call-appium-device-farm-workflow:
-    name: Appium
+    name: Appium Device Farm
     needs: [ changes, call-lint-workflow ]
     if: >-
       ${{
@@ -70,7 +70,7 @@ jobs:
     secrets: inherit
 
   call-matrix-workflow:
-    name: MATRIX
+    name: MATRIX with Appium
     needs: [ changes, call-lint-workflow ]
     if: >-
       ${{

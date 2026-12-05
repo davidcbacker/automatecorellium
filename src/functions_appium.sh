@@ -41,7 +41,6 @@ launch_appium_runner_ios()
   fi
 }
 
-
 run_appium_server()
 {
   [ -z "${ANDROID_HOME:-}" ] && [ -z "${ANDROID_SDK_ROOT:-}" ] && {

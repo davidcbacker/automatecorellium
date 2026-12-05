@@ -16,12 +16,12 @@ jobs:
     permissions:
       pull-requests: read
     outputs:
-      appium: ${{ steps.filter.outputs.appium }}
+      appium_device_farm: ${{ steps.filter.outputs.appium_device_farm }}
       ci: ${{ steps.filter.outputs.ci }}
       frida: ${{ steps.filter.outputs.frida }}
       javascript: ${{ steps.filter.outputs.javascript }}
       markdown: ${{ steps.filter.outputs.markdown }}
-      matrix: ${{ steps.filter.outputs.matrix }}
+      matrix_with_appium: ${{ steps.filter.outputs.matrix_with_appium }}
       python: ${{ steps.filter.outputs.python }}
       shell: ${{ steps.filter.outputs.shell }}
       static-lint: ${{ steps.filter.outputs.static-lint }}
@@ -40,13 +40,15 @@ jobs:
       pull-requests: read
     if: >-
       ${{
-        needs.changes.outputs.appium == 'true' ||
+        needs.changes.outputs.appium_device_farm == 'true' ||
         needs.changes.outputs.ci == 'true' ||
+        needs.changes.outputs.frida == 'true' ||
         needs.changes.outputs.javascript == 'true' ||
         needs.changes.outputs.markdown == 'true' ||
+        needs.changes.outputs.matrix_with_appium == 'true' ||
         needs.changes.outputs.python == 'true' ||
-        needs.changes.outputs.static-lint == 'true' ||
-        needs.changes.outputs.shell == 'true'
+        needs.changes.outputs.shell == 'true' ||
+        needs.changes.outputs.static-lint == 'true'
       }}
     uses: ./.github/workflows/lint.yaml
     with:
@@ -56,13 +58,24 @@ jobs:
       shell: ${{ needs.changes.outputs.shell }}
       static-lint: ${{ needs.changes.outputs.static-lint }}
 
+  call-appium-device-farm-workflow:
+    name: Appium device farm
+    needs: [ changes, call-lint-workflow ]
+    if: >-
+      ${{
+        needs.changes.outputs.appium_device_farm == 'true' ||
+        needs.changes.outputs.javascript == 'true'
+      }}
+    uses: ./.github/workflows/appium_device_farm.yaml
+    secrets: inherit
+
   call-matrix-workflow:
     name: MATRIX
     needs: [ changes, call-lint-workflow ]
     if: >-
       ${{
         needs.changes.outputs.javascript == 'true' ||
-        needs.changes.outputs.matrix == 'true'
+        needs.changes.outputs.matrix_with_appium == 'true'
       }}
     uses: ./.github/workflows/matrix_with_appium.yaml
     secrets: inherit
@@ -76,11 +89,4 @@ jobs:
         needs.changes.outputs.javascript == 'true'
       }}
     uses: ./.github/workflows/frida.yaml
-    secrets: inherit
-
-  call-appium-device-farm:
-    name: Appium device farm
-    needs: [ changes, call-lint-workflow ]
-    if: ${{ needs.changes.outputs.appium == 'true' }}
-    uses: ./.github/workflows/appium_device_farm.yaml
     secrets: inherit

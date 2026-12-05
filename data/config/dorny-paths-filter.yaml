@@ -1,14 +1,14 @@
-appium:
+appium_device_farm:
   - '.github/workflows/appium_device_farm.yaml'
   - 'data/config/appium_android.json'
-  - 'data/config/appium_ios.json'
   - 'data/config/appium_server.json'
   - 'src/functions.sh'
   - 'src/functions_appium.sh'
-  - 'src/functions_matrix.sh'
-  - 'src/util/appium_interactions_cafe_android.py'
-  - 'src/util/appium_interactions_cafe_ios.py'
-  - 'src/util/appium_device_farm*.py'
+  - 'src/appium_interactions/cafe_android/*_flow.py'
+ci:
+  - '.github/workflows/*.yaml'
+  - '.github/workflows/*.yml'
+  - 'data/config/**'
 frida:
   - '.github/workflows/frida.yaml'
   - 'src/functions.sh'
@@ -23,7 +23,7 @@ markdown:
   - 'data/config/.markdownlint-cli2.jsonc'
   - 'data/config/spellcheck.yaml'
   - 'data/config/spellcheck_whitelist.txt'
-matrix:
+matrix_with_appium:
   - '.github/workflows/matrix_with_appium.yaml'
   - 'data/config/appium_android.json'
   - 'data/config/appium_ios.json'
@@ -32,11 +32,13 @@ matrix:
   - 'src/functions.sh'
   - 'src/functions_appium.sh'
   - 'src/functions_matrix.sh'
-  - 'src/util/appium_interactions_cafe_android.py'
-  - 'src/util/appium_interactions_cafe_ios.py'
+  - 'src/util/appium_interactions/cafe_android/complete_flow.py'
+  - 'src/util/appium_interactions/cafe_ios/complete_flow.py'
 python:
   - 'requirements.txt'
-  - 'src/util/*.py'
+  - 'src/appium_interactions/*.py'
+  - 'src/appium_interactions/cafe_android/*.py'
+  - 'src/appium_interactions/cafe_ios/*.py'
 shell:
   - 'src/*.sh'
 static-lint:

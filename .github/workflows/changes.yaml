@@ -59,7 +59,7 @@ jobs:
       static-lint: ${{ needs.changes.outputs.static-lint }}
 
   call-appium-device-farm-workflow:
-    name: Appium device farm
+    name: Appium
     needs: [ changes, call-lint-workflow ]
     if: >-
       ${{

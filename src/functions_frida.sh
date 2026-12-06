@@ -47,8 +47,7 @@ run_frida_ps_network()
   GET_INSTANCE_JSON_RESPONSE="$(corellium instance get --instance "${INSTANCE_ID}")"
   if echo "${GET_INSTANCE_JSON_RESPONSE}" | jq -e '.flavor != ranchu' > /dev/null &&
     ! echo "${GET_INSTANCE_JSON_RESPONSE}" | grep Port | grep -q 27042; then
-    log_error "Port 27042 must be forwarded and exposed on instance ${INSTANCE_ID}."
-    exit 1
+    throw_error "Port 27042 must be forwarded and exposed on instance ${INSTANCE_ID}."
   fi
   local INSTANCE_SERVICES_IP
   INSTANCE_SERVICES_IP="$(get_instance_services_ip "${INSTANCE_ID}")"
@@ -79,10 +78,8 @@ run_frida_script_device()
   FRIDA_DEVICE_ID="$(get_frida_device_id "${INSTANCE_ID}")"
   log_info "Spawning app ${APP_PACKAGE_NAME} with Frida script $(basename "${FRIDA_SCRIPT_PATH}")."
   if [ "${CI:-false}" = 'true' ]; then
-    command -v timeout > /dev/null || {
-      log_error 'Cannot find timeout dependency.'
-      exit 1
-    }
+    command -v timeout > /dev/null ||
+      throw_error 'Cannot find timeout dependency.'
     local FRIDA_TIMEOUT_SECONDS='30'
     log_info "Frida script will timeout after ${FRIDA_TIMEOUT_SECONDS} seconds."
     timeout "${FRIDA_TIMEOUT_SECONDS}" \
@@ -91,8 +88,7 @@ run_frida_script_device()
       if [ "${FAILURE_EXIT_STATUS}" -eq 124 ]; then
         log_info "Frida successfully timed out after ${FRIDA_TIMEOUT_SECONDS} seconds."
       else
-        log_error "Unknown exit status ${FAILURE_EXIT_STATUS}."
-        exit 1
+        throw_error "Unknown exit status ${FAILURE_EXIT_STATUS}."
       fi
     }
   else
@@ -116,8 +112,7 @@ run_frida_script_usb()
       if [ "${FAILURE_EXIT_STATUS}" -eq 124 ]; then
         log_info "Frida successfully timed out after ${FRIDA_TIMEOUT_SECONDS} seconds."
       else
-        log_error "Unknown exit status ${FAILURE_EXIT_STATUS}."
-        exit 1
+        throw_error "Unknown exit status ${FAILURE_EXIT_STATUS}."
       fi
     }
   else

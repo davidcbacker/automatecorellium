@@ -146,21 +146,20 @@ jobs:
       - name: Run Appuim scripts
         run: |
           source ./src/functions.sh && set -euo pipefail
-          source ./src/functions_appium.sh
           CORELLIUM_INSTANCE_SERVICES_IP="$(get_instance_services_ip "${CORELLIUM_INSTANCE_ID}")"
           TEST_SCRIPTS=(
-              'complete_flow.py'
-              'complete_flow_no_blog.py'
-              'cart_activity_flow.py'
-              'customerinfo_activity_flow.py'
-              'description_activity_flow.py'
-              'homeactivity_flow.py'
-              'orderactivity_flow.py'
-              'orderreview_activity_flow.py'
-              'payment_activity_flow.py'
-              'secret_activity_flow.py'
-              'settings_activity_flow.py'
-              'webview_activity_flow.py'
+            'complete_flow.py'
+            'complete_flow_no_blog.py'
+            'cart_activity_flow.py'
+            'customerinfo_activity_flow.py'
+            'description_activity_flow.py'
+            'homeactivity_flow.py'
+            'orderactivity_flow.py'
+            'orderreview_activity_flow.py'
+            'payment_activity_flow.py'
+            'secret_activity_flow.py'
+            'settings_activity_flow.py'
+            'webview_activity_flow.py'
           )
           for script in "${TEST_SCRIPTS[@]}"; do
             echo "Testing $script"

@@ -150,16 +150,16 @@ jobs:
           TEST_SCRIPTS=(
             'complete_flow.py'
             'complete_flow_no_blog.py'
-            'cart_activity_flow.py'
-            'customerinfo_activity_flow.py'
-            'description_activity_flow.py'
-            'home_activity_flow.py'
-            'order_activity_flow.py'
-            'orderreview_activity_flow.py'
-            'payment_activity_flow.py'
-            'secret_activity_flow.py'
-            'settings_activity_flow.py'
-            'webview_activity_flow.py'
+            'activity_flow_cart.py',
+            'activity_flow_customerinfo.py',
+            'activity_flow_description.py',
+            'activity_flow_home.py',
+            'activity_flow_order.py',
+            'activity_flow_orderreview.py',
+            'activity_flow_payment.py',
+            'activity_flow_secret.py',
+            'activity_flow_settings.py',
+            'activity_flow_webview.py',
           )
           FAILED_TEST_SCRIPTS=()
           for script in "${TEST_SCRIPTS[@]}"; do

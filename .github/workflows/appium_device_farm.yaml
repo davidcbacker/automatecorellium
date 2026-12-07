@@ -165,10 +165,9 @@ jobs:
           for script in "${TEST_SCRIPTS[@]}"; do
             script_path="src/appium_interactions/cafe_android/${script}"
             log_info "Testing $script"
-            if [ ! -f script_path ]; then
+            if [ ! -f "${script_path}" ]; then
               log_error "No file found at ${script_path}."
-            elif python3 "${script_path}" \
-              "${CORELLIUM_INSTANCE_SERVICES_IP}" \
+            elif python3 "${script_path}" "${CORELLIUM_INSTANCE_SERVICES_IP}" \
               > ""output/${script%.py}_output.txt"" \
               2> "output/${script%.py}_stderr.txt"; then
               log_info "Passed ${script} script."

@@ -216,4 +216,3 @@ if __name__ == "__main__":
             print('ERROR: Please provide zero arguments or pass in the Corellium device services IP.', file=sys.stderr)
             sys.exit(1)
     run_app_automation(config=appium_config, udid=corellium_device_appium_udid)
-  

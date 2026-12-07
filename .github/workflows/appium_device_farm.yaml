@@ -167,9 +167,9 @@ jobs:
             log_info "Testing $script"
             if [ ! -f "${script_path}" ]; then
               log_error "No file found at ${script_path}."
-            elif python3 "${script_path}" "${CORELLIUM_INSTANCE_SERVICES_IP}" \
-              > "output/${script%.py}_output.txt" \
-              2> "output/${script%.py}_stderr.txt"; then
+              FAILED_TEST_SCRIPTS+=("${script}")
+            elif python3 "${script_path}" "${CORELLIUM_INSTANCE_SERVICES_IP}" 2>&1 |
+              tee "output/${script%.py}_output.txt"; then
               log_info "Passed ${script} script."
             else
               FAILED_TEST_SCRIPTS+=("${script}")

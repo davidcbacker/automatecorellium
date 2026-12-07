@@ -250,3 +250,4 @@ def run_app_automation(config: AppiumConfig, udid: str):
 
 if __name__ == "__main__":
     log_stdout("This script isnt feasible because this page requires context when it's loaded")
+    log_stdout("TODO: Figure out how to load the label and other metadata for coffee.")

@@ -153,8 +153,8 @@ jobs:
             'cart_activity_flow.py'
             'customerinfo_activity_flow.py'
             'description_activity_flow.py'
-            'homeactivity_flow.py'
-            'orderactivity_flow.py'
+            'home_activity_flow.py'
+            'order_activity_flow.py'
             'orderreview_activity_flow.py'
             'payment_activity_flow.py'
             'secret_activity_flow.py'
@@ -163,16 +163,18 @@ jobs:
           )
           FAILED_TEST_SCRIPTS=()
           for script in "${TEST_SCRIPTS[@]}"; do
-            echo "Testing $script"
-            if python3 "src/appium_interactions/cafe_android/${script}" \
+            script_path="src/appium_interactions/cafe_android/${script}"
+            log_info "Testing $script"
+            if [ ! -f script_path ]; then
+              log_error "No file found at ${script_path}."
+            elif python3 "${script_path}" \
               "${CORELLIUM_INSTANCE_SERVICES_IP}" \
               > "output/test_output.txt" \
               2> "output/test_stderr.txt"; then
               log_info "Passed ${script} script."
             else
-              log_warn "Failed ${script} script."
-              log_warn 'TODO: Track the list of failed scripts.'
               FAILED_TEST_SCRIPTS+=("${script}")
+              log_error "Failed ${script} script."
             fi
           done
           log_info "Finished testing ${#TEST_SCRIPTS[@]} scripts."

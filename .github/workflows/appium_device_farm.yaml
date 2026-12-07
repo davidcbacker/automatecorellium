@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        android-os: [16, 15, 14, 13, 12, 11, 10]
+        android-os: [16, 15, 14, 13, 12, 11, 10, 9, 8, 7]
       max-parallel: 2
     steps:
       - name: Pull the latest code

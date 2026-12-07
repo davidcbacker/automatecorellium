@@ -5,7 +5,17 @@
   },
   "target_app": {
     "package_name": "com.corellium.cafe",
-    "activity": ".ui.activities.MainActivity",
+    "cart_activity": ".ui.activities.CartActivity",
+    "customerinfo_activity": ".ui.activities.CustomerInfoActivity",
+    "description_activity": ".ui.activities.DescriptionActivity",
+    "home_activity": ".ui.activities.HomeActivity",
+    "main_activity": ".ui.activities.MainActivity",
+    "order_activity": ".ui.activities.OrderActivity",
+    "orderreview_activity": ".ui.activities.OrderReviewActivity",
+    "payment_activity": ".ui.activities.PaymentActivity",
+    "secret_activity": ".ui.activities.SecretActivity",
+    "settings_activity": ".ui.activities.SettingsActivity",
+    "webview_activity": ".ui.activities.WebviewActivity",
     "screenshots": {
       "login": "corellium_cafe_login_page.png",
       "blog": "corellium_cafe_blog_page.png",

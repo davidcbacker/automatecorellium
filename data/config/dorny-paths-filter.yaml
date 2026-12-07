@@ -4,7 +4,9 @@ appium_device_farm:
   - 'data/config/appium_server.json'
   - 'src/functions.sh'
   - 'src/functions_appium.sh'
-  - 'src/appium_interactions/cafe_android/*_flow.py'
+  - 'src/appium_interactions/cafe_android/activity_flow_*.py'
+  - 'src/appium_interactions/cafe_android/complete_flow.py'
+  - 'src/appium_interactions/cafe_android/complete_flow_no_blog.py'
 ci:
   - '.github/workflows/*.yaml'
   - '.github/workflows/*.yml'

@@ -108,7 +108,7 @@ class AppiumHelper:
 
 def interact_with_app(helper: AppiumHelper, screenshots: dict):
     '''Interact with the target app using Appium commands.'''
-    
+
     log_stdout("Waiting for secret activity page to load")
     helper.wait_until_clickable(by=AppiumBy.ID, value="com.corellium.cafe:id/bvDeleteDb")
 

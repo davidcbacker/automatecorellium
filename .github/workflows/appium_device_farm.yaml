@@ -177,6 +177,7 @@ jobs:
             fi
           done
           log_info "Finished testing ${#TEST_SCRIPTS[@]} scripts."
+          log_info "${#FAILED_TEST_SCRIPTS[@]} test scripts failed.
           if [ "${#FAILED_TEST_SCRIPTS[@]}" -eq 0 ]; then
             log_info "All scripts passed."
           else

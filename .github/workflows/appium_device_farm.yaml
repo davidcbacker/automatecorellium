@@ -161,6 +161,7 @@ jobs:
             'settings_activity_flow.py'
             'webview_activity_flow.py'
           )
+          FAILED_TEST_SCRIPTS=()
           for script in "${TEST_SCRIPTS[@]}"; do
             echo "Testing $script"
             if python3 "src/appium_interactions/cafe_android/${script}" \
@@ -169,10 +170,21 @@ jobs:
               2> "output/test_stderr.txt"; then
               log_info "Passed ${script} script."
             else
-              log_info "Passed ${script} script."
+              log_warn "Failed ${script} script."
+              log_warn 'TODO: Track the list of failed scripts.'
+              FAILED_TEST_SCRIPTS+=("${script}")
             fi
           done
-          log_info 'Finished testing scripts'
+          log_info "Finished testing ${#TEST_SCRIPTS[@]} scripts."
+          if [ "${#FAILED_TEST_SCRIPTS[@]}" -eq 0 ]; then
+            log_info "All scripts passed."
+          else
+            log_error "${#FAILED_TEST_SCRIPTS[@]} scripts failed:"
+            for script in "${FAILED_TEST_SCRIPTS[@]}"; do
+              log_error "  - ${script}"
+            done
+            exit 1
+          fi
       - name: Disconnect from device
         if: always()
         continue-on-error: true

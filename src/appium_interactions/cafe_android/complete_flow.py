@@ -193,7 +193,7 @@ def run_app_automation(config: AppiumConfig, udid: str):
     options.set_capability('appium:automationName', 'UiAutomator2')
     options.set_capability('appium:udid', udid)
     options.set_capability('appium:appPackage', config.target_app['package_name'])
-    options.set_capability('appium:appActivity', config.target_app['activity'])
+    options.set_capability('appium:appActivity', config.target_app['main_activity'])
     options.set_capability('appium:noReset', True)
     options.adb_exec_timeout = config.timeouts['adb_exec']
 

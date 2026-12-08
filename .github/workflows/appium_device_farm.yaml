@@ -188,6 +188,7 @@ jobs:
               FAILED_TEST_SCRIPTS+=("${script}")
               log_error "Failed ${script} script."
             fi
+            sleep 10
           done
           log_info "Finished testing ${#TEST_SCRIPTS[@]} scripts."
           log_info "${#FAILED_TEST_SCRIPTS[@]} test scripts failed."

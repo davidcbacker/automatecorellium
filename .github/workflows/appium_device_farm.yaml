@@ -156,7 +156,7 @@ jobs:
           launch_app "${CORELLIUM_INSTANCE_ID}" "${CORELLIUM_CAFE_ANDROID_PACKAGE_NAME}"
           log_info 'Launched app.'
       - name: Run Appuim scripts
-        timeout-minutes: 20
+        timeout-minutes: 40
         run: |
           source ./src/functions.sh && set -euo pipefail
           CORELLIUM_INSTANCE_SERVICES_IP="$(get_instance_services_ip "${CORELLIUM_INSTANCE_ID}")"

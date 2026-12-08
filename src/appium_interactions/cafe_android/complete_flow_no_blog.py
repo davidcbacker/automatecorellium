@@ -194,7 +194,7 @@ def run_app_automation(config: AppiumConfig, udid: str):
     options.set_capability('appium:udid', udid)
     options.set_capability('appium:appPackage', config.target_app['package_name'])
     options.set_capability('appium:appActivity', config.target_app['activity'])
-    options.set_capability('appium:noReset', True)
+    options.set_capability('appium:noReset', False)
     options.adb_exec_timeout = config.timeouts['adb_exec']
 
     signal.signal(signal.SIGALRM, alarm_timeout_handler)

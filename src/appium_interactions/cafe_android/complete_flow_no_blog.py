@@ -116,19 +116,6 @@ def interact_with_app(helper: AppiumHelper, screenshots: dict):
     helper.save_screenshot(filename=screenshots['login'])
     helper.click_when_ready(by=AppiumBy.ID, value="com.corellium.cafe:id/guestButton")
 
-    log_stdout("Appium - Open blog page.")
-    helper.click_when_ready(by=AppiumBy.ACCESSIBILITY_ID, value="Open")
-    helper.click_when_ready(by=AppiumBy.ANDROID_PREDICATE, value='text == "Blog"')
-    helper.click_when_ready(by=AppiumBy.ID, value="com.corellium.cafe:id/bvBlog")
-
-    log_stdout('Appium - Wait for blog page to load.')
-    helper.wait_until_visible(by=AppiumBy.ANDROID_PREDICATE, value='text == "Resources"')
-    helper.save_screenshot(filename=screenshots['blog'])
-
-    log_stdout("Appium - Return to home page.")
-    helper.click_when_ready(by=AppiumBy.ACCESSIBILITY_ID, value="Open")
-    helper.click_when_ready(by=AppiumBy.ANDROID_PREDICATE, value='text == "Home"')
-
     log_stdout("Appium - Add the first coffee option to cart.")
     helper.click_when_ready(
         by=AppiumBy.ANDROID_CLASS_CHAIN,

@@ -5,7 +5,6 @@
   },
   "target_app": {
     "package_name": "com.corellium.cafe",
-    "activity": ".ui.activities.MainActivity",
     "cart_activity": ".ui.activities.CartActivity",
     "customerinfo_activity": ".ui.activities.CustomerInfoActivity",
     "description_activity": ".ui.activities.DescriptionActivity",

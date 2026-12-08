@@ -15,7 +15,7 @@
     "payment_activity": ".ui.activities.PaymentActivity",
     "secret_activity": ".ui.activities.SecretActivity",
     "settings_activity": ".ui.activities.SettingsActivity",
-    "webview_activity": ".ui.activities.WebviewActivity",
+    "webview_activity": ".ui.activities.WebViewActivity",
     "screenshots": {
       "login": "corellium_cafe_login_page.png",
       "blog": "corellium_cafe_blog_page.png",

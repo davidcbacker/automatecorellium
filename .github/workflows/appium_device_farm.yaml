@@ -31,7 +31,7 @@ jobs:
       matrix:
         android-os: [9, 16, 15, 14, 13, 12, 11, 10]
         # android-os: [16, 15, 14, 13, 12, 11, 10, 9]
-      max-parallel: 2
+      max-parallel: 3
     steps:
       - name: Pull the latest code
         uses: actions/checkout@v7

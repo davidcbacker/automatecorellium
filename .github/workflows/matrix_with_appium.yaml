@@ -196,7 +196,7 @@ jobs:
           log_info "Closed Appium session ${OPEN_APPIUM_SESSION_ID}."
       - name: MATRIX scan
         id: matrix-scan
-        timeout-minutes: 30
+        timeout-minutes: 45
         continue-on-error: true
         env:
           ANDROID_HOME: ${{ secrets.SELF_HOSTED_RUNNER_ANDROID_HOME_PATH }}
@@ -216,7 +216,7 @@ jobs:
       - name: MATRIX scan retry 1
         id: matrix-scan-retry-1
         if: steps.matrix-scan.outcome == 'failure'
-        timeout-minutes: 30
+        timeout-minutes: 45
         continue-on-error: true
         env:
           CORELLIUM_API_ENDPOINT: ${{ secrets[matrix.api_endpoint_secret_key] }}
@@ -235,7 +235,7 @@ jobs:
       - name: MATRIX scan retry 2
         id: matrix-scan-retry-2
         if: steps.matrix-scan-retry-1.outcome == 'failure'
-        timeout-minutes: 30
+        timeout-minutes: 45
         continue-on-error: true
         env:
           CORELLIUM_API_ENDPOINT: ${{ secrets[matrix.api_endpoint_secret_key] }}
@@ -254,7 +254,7 @@ jobs:
       - name: MATRIX scan retry 3
         id: matrix-scan-retry-3
         if: steps.matrix-scan-retry-2.outcome == 'failure'
-        timeout-minutes: 30
+        timeout-minutes: 45
         continue-on-error: true
         env:
           CORELLIUM_API_ENDPOINT: ${{ secrets[matrix.api_endpoint_secret_key] }}
@@ -273,7 +273,7 @@ jobs:
       - name: MATRIX scan retry 4
         id: matrix-scan-retry-4
         if: steps.matrix-scan-retry-3.outcome == 'failure'
-        timeout-minutes: 30
+        timeout-minutes: 45
         continue-on-error: false
         env:
           CORELLIUM_API_ENDPOINT: ${{ secrets[matrix.api_endpoint_secret_key] }}

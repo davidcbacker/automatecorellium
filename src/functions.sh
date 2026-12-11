@@ -87,7 +87,7 @@ corellium_login()
   local API_TOKEN="${2:?}"
   command -v corellium || throw_error 'Cannot find corellium in PATH.'
   log_info 'Loggin in.'
-  corellium login --endpoint "${API_ENDPOINT}" --apitoken "${API_TOKEN}" ||
+  corellium login --endpoint "${API_ENDPOINT}" --apitoken "${API_TOKEN}" > /dev/null ||
     throw_error 'Failed to log in to Corellium.'
   log_info 'Logged in.'
 }

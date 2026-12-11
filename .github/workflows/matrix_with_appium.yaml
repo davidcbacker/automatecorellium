@@ -90,6 +90,7 @@ jobs:
           echo "$(pwd)/node_modules/.bin" >> "${GITHUB_PATH}"
       - name: Log in to Corellium
         run: |
+          source ./src/functions.sh && set -euo pipefail
           corellium_login \
             ${{ secrets.CORELLIUM_API_ENDPOINT }} \
             ${{ secrets.CORELLIUM_API_TOKEN }}

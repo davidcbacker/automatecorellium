@@ -29,9 +29,10 @@ jobs:
           echo "$(pwd)/node_modules/.bin" >> "${GITHUB_PATH}"
       - name: Log in to Corellium
         run: |
-          corellium login \
-            --apitoken ${{ secrets.CORELLIUM_API_TOKEN }} \
-            --endpoint  ${{ secrets.CORELLIUM_API_ENDPOINT }}
+          source ./src/functions.sh && set -euo pipefail
+          corellium_login \
+            ${{ secrets.CORELLIUM_API_ENDPOINT }} \
+            ${{ secrets.CORELLIUM_API_TOKEN }}
       - name: Start Corellium virtual devices
         env:
           START_INSTANCES: ${{ vars.START_INSTANCES }}

@@ -84,9 +84,10 @@ jobs:
           echo "$(pwd)/node_modules/.bin" >> "${GITHUB_PATH}"
       - name: Log in to Corellium
         run: |
-          corellium login \
-            --apitoken ${{ secrets[matrix.api_token_secret_key] }} \
-            --endpoint ${{ secrets[matrix.api_endpoint_secret_key] }}
+          source ./src/functions.sh && set -euo pipefail
+          corellium_login \
+            ${{ secrets.CORELLIUM_API_ENDPOINT }} \
+            ${{ secrets.CORELLIUM_API_TOKEN }}
       - name: Wait until available cores
         timeout-minutes: 30
         env:

@@ -43,9 +43,9 @@ jobs:
             corellium_cafe_package_name: com.corellium.cafe
             corellium_cafe_source_url: 'https://www.corellium.com/hubfs/Corellium_Cafe.apk'
           - corellium-os: iOS
-            hardware_flavor: iphone18pm
-            firmware_version: 27.2.1
-            firmware_build: 24B156
+            hardware_flavor: iphoneduo
+            firmware_version: 27.3
+            firmware_build: 24C65
             corellium_cafe_package_name: com.corellium.Cafe
             corellium_cafe_source_url: 'https://www.corellium.com/hubfs/Corellium_Cafe.ipa'
           - runner-os: ubuntu-latest

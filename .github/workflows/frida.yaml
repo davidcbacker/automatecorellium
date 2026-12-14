@@ -40,7 +40,7 @@ jobs:
             corellium_cafe_app_id: com.corellium.cafe
             corellium_cafe_source_url: 'https://www.corellium.com/hubfs/Corellium_Cafe.apk'
           - corellium-os: iOS
-            hardware_flavor: iphoneduo
+            hardware_flavor: iphone18d
             firmware_version: 27.3
             firmware_build: 24C65
             corellium_cafe_app_id: com.corellium.Cafe
